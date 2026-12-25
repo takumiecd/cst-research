@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "split-screen-20261225",
+  "title": "Split Fourier paired WikiText and CIFAR screen",
+  "status": "PLANNED",
+  "status_note": "CPU qualification only. Pin the final runtime for each GPU cohort before launch.",
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "2ab7dc303a7d9d4c68f9fe99ba4d239e49aa3f0b",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/187",
+  "runner_entrypoint": "scripts/run_split.py",
+  "protocol_source_path": "docs/split-screen.md",
+  "protocol": {
+    "seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "sha256": {
+      "train": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+      "validation": "075d8d73a71e4f906da9da68236481ca13973328405c014ab7a06649093faa48",
+      "images": "cca17af9c1cff570c8c91fdb9f8bfc450d62dc4ff73ba6fb849b2b49e0c668f2",
+      "labels": "9dfee6f275bac0f14e63de8d1091cd1f4487a16d30c6d8726f61d1b8f999c745"
+    },
+    "runtime_boundary": "Public CST models and optimizer. Explicit internal CUDA FP32 fixed selectors require Conv2d integration.",
+    "timing": "Eager synchronized complete updates. Exclude validation and first ten steps.",
+    "memory": "Allocator peaks including validation.",
+    "selection": "Exploratory development only. No test data."
+  },
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225"
+  }
+}
