@@ -2,6 +2,8 @@
 
 English (canonical) | [日本語](split-width-ada-20261226.ja.md)
 
+[Results and measurements](split-width-ada-20261226-results.md)
+
 We compare the validation loss of one group of CST projections at a time to a
 Dense decoder of the **same width**. The loss gap is CST minus Dense, in nats
 per predicted byte. A positive gap favors Dense. The models train on the same
