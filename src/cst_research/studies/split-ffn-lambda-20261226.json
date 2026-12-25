@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "id": "split-ffn-lambda-20261226",
+  "title": "Separating Atom learning rate and movement regularization in 7D FFNs",
+  "status": "COMPLETED",
+  "status_note": "Verified 72 standard fits and 24 post-GELU fits, including 21 reused controls. All final validation prefix scores matched on reload. Three seeds, exploratory, no test split or public runtime changes.",
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "runner_entrypoint": "scripts/split_ffn_lambda.py",
+  "protocol_source_path": "docs/split-ffn-lambda-20261226.md",
+  "protocol": {
+    "parent": "split-ffn-init-20261226",
+    "original_runner_commit": "08662c0ac65648cddf981798545634de7e45b7e6",
+    "source_hashes": {
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "measured_grouped_runner": "2655fa78cd1db06cbb54e8cbee0680192a62ce1afce6260dcd6330898ecc0552",
+      "init26": "c96a4e931d680122491274e340bcbfc84c3939e262eb771b022a54188faecc10",
+      "cross26": "655f13041b7d7496adbc8f0edfa5544c5c09ada200ba98de16e9b59d419f8ddd",
+      "replay": "40e10428b39ca7846b0d7981977468758956d3af1492e34fcd5242a309dd6e64",
+      "sensitivity": "1ab355f78e3c9b45f2852b9f34cdfddf636a3ddbe83fd3b101de3c3928e430f8",
+      "half26": "05b1bab730f8dd90c4c0c8fe590b571af2809be228f021537407ff40ebf0007e"
+    },
+    "seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "width": 256,
+    "mult": 7,
+    "steps": 7680,
+    "lr": 0.001,
+    "factors": [
+      1,
+      4,
+      16
+    ],
+    "divisors": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64,
+      256
+    ],
+    "total_fits": 72,
+    "new_fits": 63,
+    "controls": "Reuse the three identical seeds for k=d in init26 (k=1,16) and atom01 (k=4). No duplicated trials in the grid.",
+    "data": "WikiText-103 raw v1, same order, hashes and two validation slices as the parent, no test split. Standard balanced initialization, no calibration.",
+    "comparison": "At k=1,4,16, halve lambda from 1/k. Compare k=1 and 16 at fixed lambda=1 and 1/16. Also compare those penalties at each of the two rates. Lower final validation CE in nats per byte is better. Other grid comparisons are descriptive.",
+    "runtime_boundary": "Same public CSTAdam, first transport enabled, second disabled, and Split Fourier FFN as the parent. Internal AUTO FP32 selector. Atom LR=0.001*k, movement_penalty=1/d. Positive settings share denominator timing.",
+    "timing": "Synchronized full eager updates after 10 warmup steps, excluding validation. Setup includes initialization and first validation. CUDA allocator peaks include setup and in-fit evaluation, excluding post-fit replay.",
+    "supplement": {
+      "methods": [
+        "gelu",
+        "gelu_fan"
+      ],
+      "factors": [
+        1,
+        16
+      ],
+      "new_fits": 12,
+      "total_fits": 24,
+      "half26_sha256": "05b1bab730f8dd90c4c0c8fe590b571af2809be228f021537407ff40ebf0007e",
+      "protocol": "Compare λ=1/k with λ=1/(2k) at fixed Atom rate and method. Reuse the 12 controls from init26 and fan26, retaining their training-only calibration or analytical amplitudes. Chosen after all nine paired half-penalty comparisons in stock improved on both validation slices. Same seeds, exploratory.",
+      "evidence_sibling": "half26"
+    },
+    "sensitivity": "Read the positive movement penalty share of the next denominator at a fixed final state with a shared numerator. Summarize per-coordinate coefficient multipliers, not changes in loss.",
+    "measurements_sha256": "7b095ff788e4acfa15c5df0d05ac04a580aeb21b4d883294305260f224725ec7",
+    "archives_sha256": {
+      "cross26_measures.tar.gz": "d2ac15d5ea7ca5e51561e7929752d2103d8f9b8780ff93d3519fc8255d7ad206",
+      "half26_measures.tar.gz": "aa7ad366f03292a037ad49919acc3039223549460b381bea7cf38e1b276721b8",
+      "sens-grid26.csv": "8fbc857903a5b716d8a5e0db633fcce7b86d6ef3222eba02d9683f76e6773d85",
+      "first_cross.csv": "9dfecbadf24b28a35d1dbbbb7341ca204f4330d2a67ad680ba9796d7bd860e0d",
+      "first_half.csv": "105cd01fe51ca35a4aa7cd258400d4bb9f84565384d73b03daa9ab35d83c37b7"
+    }
+  },
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/init-20261226/evidence/cross26"
+  }
+}

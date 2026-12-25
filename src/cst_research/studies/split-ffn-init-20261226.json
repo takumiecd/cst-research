@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "split-ffn-init-20261226",
+  "title": "Initial signal and placement in 7D Split Fourier feed-forward layers",
+  "status": "COMPLETED",
+  "status_note": "111 fits with matching training order, strict reload, two validation slices, and all 666 initial matrices matched by the replay on the training host. Exploratory, 3 seeds. No test split or runtime change.",
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "runner_entrypoint": "scripts/split_ffn_init.py",
+  "protocol_source_path": "docs/split-ffn-init-20261226.md",
+  "protocol": {
+    "parent": "split-width-ada-20261226",
+    "original_runner_commit": "08662c0ac65648cddf981798545634de7e45b7e6",
+    "source_hashes": {
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "measured_grouped_runner": "2655fa78cd1db06cbb54e8cbee0680192a62ce1afce6260dcd6330898ecc0552",
+      "init26": "c96a4e931d680122491274e340bcbfc84c3939e262eb771b022a54188faecc10",
+      "roles26": "2dde81aee4d6635795b076e843d70b6887559df0e0528061a6ece05434e917c5",
+      "wire26": "bcdc87e0345829a01342a5ebfb8276c58a668e2f7148d0c90a4cf48da5c78f60",
+      "pen26": "9bb8a64dbd0304634670e496e5ae03740770d27cdc630e200c297807dd414c40",
+      "dense26": "33eb071825961ab6bb38a4427e19448f5ef0ccd9fc534ab8f3d9eeb48cee83ca",
+      "mix26": "fd03b01427421ff861f95c41aebc4212cc3db100dea9d5b1f5775f3a1ad519eb",
+      "fan26": "374448a5129a36ef7a7aaf1d098630fbe06cb36f60a8b7d5d464335c8cea273f",
+      "fan_rule": "3206c80a6a3441c1001699a37f854366c41021397d03f346dfe3529be1565c3c",
+      "replay": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "displacement": "9098d2bad64cd82a8ddabbb26ae30d331edaf56c831853977ebdf8301900d039"
+    },
+    "seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "width": 256,
+    "mult": 7,
+    "steps": 7680,
+    "lr": 0.001,
+    "factors": [
+      1,
+      16
+    ],
+    "primary_methods": [
+      "stock",
+      "train_rms",
+      "xavier",
+      "he",
+      "gelu",
+      "per_unit"
+    ],
+    "post_hoc_methods": [
+      "he_up",
+      "he_down",
+      "unique_pairs"
+    ],
+    "data": "Same WikiText-103 raw v1 train, validation prefix and validation tail hashes and sampling as the parent. No test. TRAIN byte offsets [0,256) for two calibrations, [256,1792) for probes.",
+    "comparison": "Paired CE to stock within seed and Atom factor k, penalty 1/k. Main grid identified before training. Exploratory, both validation slices are development data.",
+    "runtime_boundary": "Public Split Fourier linear and CSTAdam. Internal AUTO FP32 selector and stored center-unit convention. Replay reconstructs initialization and optimizer grouping in the original screen consumer.",
+    "timing": "Synchronized eager full steps after ten warmup steps, excluding validation. Setup includes initialization and first validation. CUDA allocator peaks include setup and validation, excluding post-fit replay.",
+    "total_fits": 111,
+    "optimizer_probe": "Post hoc, vary lambda at fixed k within stock and He. Add 0 and 1e-10/k for both, 1/(6k) only for He. First transport on, second off. At lambda=0 use the current second moment. Positive lambda uses the previous second moment from step two.",
+    "dense_probe": "Post hoc, unrestricted Dense Adam initialized to the materialized stock FFN, three seeds.",
+    "mix_methods": [
+      "mix",
+      "stock_locked",
+      "mix_locked",
+      "gelu_fan"
+    ],
+    "mix_probe": "Post hoc, cross 4D / 3D amplitude multipliers (1,1) and (1.25,0.5) with a trainable or fixed first 4D at the same Atom LR and movement penalty. Stock controls from the main run.",
+    "fan_probe": "Post hoc, analytic GELU second moment, one or two input edges per up row and seven per down row. No data for initialization.",
+    "measurements_sha256": "1ce043fc6726cfa76ccce994350b840c53082821e09a9990e819f8c7d327d646",
+    "displacement_summary_sha256": "10b7a14740835a8d8884b64ada1a0ad14798bc4068b7fb9d539cc256e36155ee",
+    "archives_sha256": {
+      "fan26_measures.tar.gz": "889b39f3548acc176839ae7dfe918dccad462f47beb0ec3f18f3a8b95fcbd4c1",
+      "mix26_measures.tar.gz": "415fa3075ba84472abe6bb02c0274f4107c9c3e3e0c9c78fa18df42bbc32a362",
+      "penalty26_measures.tar.gz": "2763df629642bd6819bbae07e526354419c583265b9fcbedba1d68227b790dda",
+      "role26_measures.tar.gz": "e561c9ad355d94f06e0fde2d5008ea4663466460460dd32bb63d8f641c7cb020",
+      "start26_measures.tar.gz": "3388a00fd4ba15f1feb311723dcf75798f57d1c20a4daffb1ebb76407082d655",
+      "motion-final26.csv": "65bd7d7c1400b315ccbe8559afd3f894cbde1fa3a0b6b26b124d75a50e5bb5eb",
+      "step-motion-final.csv": "97adb8dcf5b7b6b8052563614b12bfd76a2f15d994e2a22f7815e5960295a209"
+    },
+    "host_replay_sha256": {
+      "verified-fan26.json": "ab9aff7da8d3099cdb14494bfc2f8d8f2aa3f5ec1751bcc49ac2fe6da037e83a",
+      "verified-init26.json": "fd6694da332733a786a43d5131daefc8ce410115fd3c6b2d2f4b52177b33b27f",
+      "verified-mix26.json": "b1d7f9cd24ffa07bdc00e4fd09e988975405b1a9eb1894349328e7a2af5cf1c0",
+      "verified-pen26.json": "05ed94cf9667f432a83197a5e50c9196306b1bc8d217764f390e974fa966ea8a",
+      "verified-roles26.json": "c485f0519376c4577a5fdbdf564a0754413764fab68aba136f448cb519ffd7fd"
+    },
+    "displacement": "FP64 CPU materialization of initial and final group weights from verified FP32 checkpoints. Divide each Frobenius change by the complete initial matrix norm. Compare geometry-only changes at the initial amplitudes. Separate single-step CPU probes."
+  },
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/init-20261226"
+  }
+}
