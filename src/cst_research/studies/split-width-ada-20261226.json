@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "id": "split-width-ada-20261226",
+  "title": "Split Fourier width and Atom screen with width-dependent learning rates",
+  "status": "RUNNING",
+  "status_note": "Exploratory adjustment after the fixed-rate Dense controls degraded. The replay manifest describes intended cells, not proof of execution.",
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "runner_entrypoint": "scripts/split_width.py",
+  "protocol_source_path": "docs/split-width-ada-20261226.md",
+  "protocol": {
+    "original_runner_commit": "08662c0ac65648cddf981798545634de7e45b7e6",
+    "source_hashes": {
+      "original": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "auto": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "explicit": "014c24290b7e7e6360b7a9770dd44555adbb2047f07c8a56687123ece838d252"
+    },
+    "widths": [128, 256, 512, 1024],
+    "rates": [0.001, 0.001, 0.0005, 0.00025],
+    "seeds": [846007, 846008, 846009],
+    "multiples": [2, 4, 7, 12, 20, 32],
+    "ce_margins": [0.01, 0.02, 0.05],
+    "primary": "Dense and QK, VO, FFN on seed 846007, 7680 updates at each width. Six projections per replacement arm. Compare final validation CE in nats per byte.",
+    "replication": "Seeds 846008 and 846009 at 7D and paired Dense. No additional FFN seeds at width 1024.",
+    "data": "Use the split-screen-20261225 hashes and sampling order. Training and validation prefixes only. No test split.",
+    "runtime_boundary": "Public Split Fourier layers with fixed internal CUDA exact FP32 selectors. Spectral weight is explicit above 512 squared elements, otherwise chosen by AUTO.",
+    "timing": "FP32 eager complete updates, excluding the first 10 and validation. Allocator peaks include evaluation.",
+    "supplement": {
+      "dataset": "WikiText-103 raw v1 validation, same split as the original prefix. No parameter selection on this slice.",
+      "validation_sha256": "a42356f6a8ff1d25daf25ec9db49e10a537c265581b61c74604bb63231dee719",
+      "start_byte": 131073,
+      "end_byte_exclusive": 1146882,
+      "block_targets": 8192,
+      "blocks": 124,
+      "tail_npy_sha256": "dde90b26183bb9942bab66e7790a14483a9a4071058fcf41539770675dad2242"
+    }
+  },
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale"
+  }
+}
