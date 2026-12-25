@@ -83,6 +83,13 @@ For consistent data we ask whether **one** constant c > 0 can satisfy all four
 intervals with N = cD^α, cD or cD log D. Endpoints on α are open. These are
 compatibility constraints for one seed, with no statistical confidence level.
 
+After inspecting both validation slices we added a sensitivity check. With
+`--joint-buffer b`, a cell passes when both gaps are at most ε − b and fails
+when both exceed ε + b. All other cells are left unclassified. Each fitted
+model contributes at most one inequality. We tried b of 0, 0.001, 0.002,
+0.005 and 0.01. These choices illustrate sensitivity to the margin. They are
+unrelated to uncertainty in the training seeds, which remains largely unknown.
+
 We also use a descriptive check added after the first 7D results. Divide N by
 each proposed scaling function and take the base-two logarithm. Fit a
 non-increasing loss-gap curve by isotonic regression on three widths, with
@@ -125,5 +132,6 @@ columns `seed,width,arm,mult,delta_ce,tail_delta_ce`. Never fill missing cells.
 ```bash
 python -m scripts.split_width_limits "$GRID"
 python -m scripts.split_width_limits "$GRID" --column tail_delta_ce
+python -m scripts.split_width_limits "$GRID" --joint-buffer 0.005
 python -m scripts.split_width_profile "$GRID" --tail
 ```

@@ -69,16 +69,30 @@ def read_grid(records, column):
     return grid
 
 
-def describe(grid):
+def describe(grid, other=None, buffer=0.0):
+    """Optionally retain only classifications stable on both validation slices."""
+    if not math.isfinite(buffer) or buffer < 0 or (buffer and other is None):
+        raise ValueError("a nonnegative finite buffer needs both slices")
+    if other is not None and grid.keys() != other.keys():
+        raise ValueError("the two validation slices must cover the same cells")
     p = protocol()
     for arm in ("qk", "vo", "ffn"):
         for eps in p["ce_margins"]:
             intervals = []
             labels = {}
+            passed = failed = 0
             for d in p["widths"]:
-                vals = [(d * m, grid[arm, d, m] <= eps) for m in p["multiples"]]
-                low = max((n for n, ok in vals if not ok), default=0)
-                high = min((n for n, ok in vals if ok), default=math.inf)
+                low, high = 0, math.inf
+                for m in p["multiples"]:
+                    key = arm, d, m
+                    a = grid[key]
+                    b = a if other is None else other[key]
+                    if max(a, b) <= eps - buffer:
+                        high = min(high, d * m)
+                        passed += 1
+                    elif min(a, b) > eps + buffer:
+                        low = max(low, d * m)
+                        failed += 1
                 intervals.append((d, low, high))
                 labels[str(d)] = (
                     "nonmonotone"
@@ -87,23 +101,44 @@ def describe(grid):
                     if math.isinf(high)
                     else f"({low},{high}]"
                 )
+            if other is not None:
+                total = len(p["multiples"]) * len(p["widths"])
+                labels.update(
+                    buffer=buffer,
+                    passed=passed,
+                    failed=failed,
+                    unknown=total - passed - failed,
+                )
             yield dict(arm=arm, epsilon=eps, **labels, **constraints(intervals))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("grid", type=Path)
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
         "--column", choices=["delta_ce", "tail_delta_ce"], default="delta_ce"
     )
+    source.add_argument(
+        "--joint-buffer",
+        type=float,
+        help="require agreement on both slices outside this CE band around the margin",
+    )
     args = parser.parse_args()
+    joint = args.joint_buffer is not None
+    if joint and (args.joint_buffer < 0 or not math.isfinite(args.joint_buffer)):
+        parser.error("--joint-buffer must be finite and nonnegative")
     with args.grid.open(newline="") as f:
-        data = read_grid(csv.DictReader(f), args.column)
+        records = list(csv.DictReader(f))
+    data = read_grid(records, args.column)
+    second = read_grid(records, "tail_delta_ce") if joint else None
+    counts = ["buffer", "passed", "failed", "unknown"] if joint else []
     out = csv.DictWriter(
         sys.stdout,
         fieldnames=[
             "arm",
             "epsilon",
+            *counts,
             *map(str, protocol()["widths"]),
             "status",
             "lower_open",
@@ -114,7 +149,7 @@ def main():
         ],
     )
     out.writeheader()
-    out.writerows(describe(data))
+    out.writerows(describe(data, second, args.joint_buffer or 0.0))
 
 
 if __name__ == "__main__":

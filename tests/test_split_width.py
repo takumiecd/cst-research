@@ -124,6 +124,35 @@ class WidthLimitsTests(unittest.TestCase):
         self.assertEqual(rows[1]["status"], "nonmonotone")
         self.assertNotIn("linear", rows[1])
 
+    def test_joint_buffer_uses_both_slices_and_one_fitted_cell(self):
+        first = dict.fromkeys(limits.read_grid(self.cells, "delta_ce"), 0.02)
+        second = first.copy()
+        first["vo", 128, 4] = second["vo", 128, 4] = 0.015
+        first["vo", 512, 32] = second["vo", 512, 32] = 0.03
+        # Cross-slice disagreement and equality at the upper edge stay unknown.
+        first["vo", 256, 2], second["vo", 256, 2] = 0.01, 0.03
+        first["vo", 256, 7], second["vo", 256, 7] = 0.025, 0.035
+        rows = list(limits.describe(first, second, 0.005))
+        self.assertEqual(rows, list(limits.describe(second, first, 0.005)))
+        r = rows[4]
+        self.assertEqual((r["passed"], r["failed"], r["unknown"]), (1, 1, 22))
+        self.assertEqual((r["128"], r["512"]), ("(0,512]", ">16384"))
+        self.assertAlmostEqual(r["lower_open"], 2.5)
+        self.assertEqual(r["upper_open"], math.inf)
+        self.assertFalse(r["quadratic"])
+        self.assertEqual(rows[1]["unknown"], 24)
+
+    def test_joint_zero_buffer_matches_single_slice_and_rejects_bad_input(self):
+        grid = limits.read_grid(self.cells, "delta_ce")
+        for a, b in zip(
+            limits.describe(grid), limits.describe(grid, grid), strict=True
+        ):
+            self.assertEqual(a, {key: b[key] for key in a})
+            self.assertEqual(b["unknown"], 0)
+        for other, buffer in (({}, 0), (None, 0.1), (grid, -1), (grid, math.nan)):
+            with self.assertRaises(ValueError):
+                list(limits.describe(grid, other, buffer))
+
     def test_open_bounds_exclude_touching_endpoints(self):
         r = limits.constraints([(128, 128, 256), (256, 256, 512)])
         self.assertEqual((r["lower_open"], r["upper_open"]), (0.0, 2.0))

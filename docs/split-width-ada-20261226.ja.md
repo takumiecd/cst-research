@@ -61,6 +61,12 @@ torchcst は [`f3cac41d`](https://github.com/takumiecd/torchcst/commit/f3cac41d5
 整合する場合は、N = cD^α、cD、cD log D のそれぞれで **共通の** 定数 c > 0 が 4 幅の全区間を満たせるか調べる。
 α の端点は開区間とする。単一 seed の測定と両立する条件を調べるもので、統計的な信頼水準は付かない。
 
+両方の検証区間を見た後に、閾値に対する感度も調べた。
+`--joint-buffer b` では両区間とも差が ε − b 以下なら合格、両区間とも ε + b を超えれば不合格とする。
+他の条件は判定を保留し、学習済みモデル 1 個につき最大 1 本の不等式を使う。
+b は 0、0.001、0.002、0.005、0.01 を試した。これは許容差付近の点を除く影響を調べるもので、
+学習 seed によるばらつきの大きさはほとんど分かっていない。
+
 最初の 7D の結果を見た後、曲線全体の傾向を調べる補足分析も加えた。
 候補のスケーリング関数で N を割って底 2 の対数をとる。
 3 幅の各測定点を等しく重み付けし、損失差が単調非増加になるようアイソトニック回帰を行う。
@@ -97,5 +103,6 @@ python -m scripts.split_width --index 60 --data data-width --out evidence/replay
 ```bash
 python -m scripts.split_width_limits "$GRID"
 python -m scripts.split_width_limits "$GRID" --column tail_delta_ce
+python -m scripts.split_width_limits "$GRID" --joint-buffer 0.005
 python -m scripts.split_width_profile "$GRID" --tail
 ```
