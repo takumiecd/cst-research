@@ -1,0 +1,457 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "6ee2858e460a61999913146c0bae96c5e0edb0a2",
+  "source_pull_request": "Local kernel/ffn-large-atoms-1226 study. No public pull request at registration.",
+  "id": "split-ffn-fast-20261226",
+  "title": "Replay the FFN count panel with a retained gridded weight",
+  "status": "RUNNING",
+  "status_note": "A separate 45-fit replay. All registered rows and metadata must pass the paired audit.",
+  "runner_entrypoint": "scripts/split_ffn_fast.py",
+  "protocol_source_path": "docs/split-ffn-fast-20261226.md",
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/ffn-fast-20261226"
+  },
+  "protocol": {
+    "original": {
+      "original": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "auto": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "explicit": "014c24290b7e7e6360b7a9770dd44555adbb2047f07c8a56687123ece838d252"
+    },
+    "data": "WikiText-103 raw v1. Same train and two disjoint validation arrays as parent, no test. Exploratory reuse of validation.",
+    "train_sha256": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+    "validation_sha256": "075d8d73a71e4f906da9da68236481ca13973328405c014ab7a06649093faa48",
+    "tail_sha256": "dde90b26183bb9942bab66e7790a14483a9a4071058fcf41539770675dad2242",
+    "timing": "Synchronized sampling through updates after 10 warmup steps, excludes evaluation. Allocator peaks include setup and in-training validation, before reload. Historical costs remain separate.",
+    "steps": 7680,
+    "comparison": "Transfer the FFN-only step forecast to 7680 training updates. No change to initialization, objective, first-moment transport or other rates. For A=mD, set Atom lr=0.13571109374364215/sqrt(0.7056169864999123 m + 0.017175278189466237 m^2), K=eta*lambda=0.000125*sqrt(m/112)/sqrt(D/256). The two coefficients are from CPU first derivatives at 14D and 112D at D=256 after examining the exploratory grid. Apply unchanged at all training widths. Ordinary lr=.001*256/D. Compare A=4096, 28D, 56D, 112D per projection at D=256,512,1024, three seeds each. Use fixed historical Dense CE at each seed and width (same order), with a Dense replay for every seed and width for paired time and replay only. Compare mean CST minus Dense CE on both slices after 7680, mark within margin only if both means are <=+0.02 nats per byte, report number of seeds meeting both and individual differences. A claim that a rule transfers across all three widths requires the same rule to meet this mean criterion at all three. A smaller measured count crossing the criterion is a tested upper bound, not a minimum or formal fit of alpha. Also compare the corrected 4096 runs with prior FFN controls. No selection or early stopping within these rows. Validation re-use is exploratory, not held-out test. Explicitly record incomplete rows, if any. Before launch, six matched Dense repeats were added to the draft to preserve matched optimizer states for a terminal-step diagnostic. These replays do not add independent training seeds.",
+    "seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "plan": [
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "112D",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "56D",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.004450233716091837
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "28D",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.0018770121771042453
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "4096",
+        "mult": 8,
+        "eta": 0.052257860004107835,
+        "penalty": 0.0004520426125604796
+      },
+      {
+        "width": 256,
+        "seed": 846007,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846007,
+        "rule": "112D",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01580590843439016
+      },
+      {
+        "width": 256,
+        "seed": 846007,
+        "rule": "56D",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.006293580877027095
+      },
+      {
+        "width": 256,
+        "seed": 846007,
+        "rule": "28D",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.002654496077600273
+      },
+      {
+        "width": 256,
+        "seed": 846007,
+        "rule": "4096",
+        "mult": 16,
+        "eta": 0.034264859858197674,
+        "penalty": 0.0013788341560909718
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "4096",
+        "mult": 4,
+        "eta": 0.07711265382553037,
+        "penalty": 0.00015317057831081736
+      },
+      {
+        "width": 256,
+        "seed": 846008,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846008,
+        "rule": "28D",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.002654496077600273
+      },
+      {
+        "width": 256,
+        "seed": 846008,
+        "rule": "56D",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.006293580877027095
+      },
+      {
+        "width": 256,
+        "seed": 846008,
+        "rule": "112D",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01580590843439016
+      },
+      {
+        "width": 256,
+        "seed": 846008,
+        "rule": "4096",
+        "mult": 16,
+        "eta": 0.034264859858197674,
+        "penalty": 0.0013788341560909718
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "4096",
+        "mult": 4,
+        "eta": 0.07711265382553037,
+        "penalty": 0.00015317057831081736
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "28D",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.0018770121771042453
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "56D",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.004450233716091837
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "112D",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "4096",
+        "mult": 8,
+        "eta": 0.052257860004107835,
+        "penalty": 0.0004520426125604796
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "56D",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.004450233716091837
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "112D",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "4096",
+        "mult": 8,
+        "eta": 0.052257860004107835,
+        "penalty": 0.0004520426125604796
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "28D",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.0018770121771042453
+      },
+      {
+        "width": 256,
+        "seed": 846009,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846009,
+        "rule": "56D",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.006293580877027095
+      },
+      {
+        "width": 256,
+        "seed": 846009,
+        "rule": "112D",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01580590843439016
+      },
+      {
+        "width": 256,
+        "seed": 846009,
+        "rule": "4096",
+        "mult": 16,
+        "eta": 0.034264859858197674,
+        "penalty": 0.0013788341560909718
+      },
+      {
+        "width": 256,
+        "seed": 846009,
+        "rule": "28D",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.002654496077600273
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "4096",
+        "mult": 4,
+        "eta": 0.07711265382553037,
+        "penalty": 0.00015317057831081736
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "28D",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.0013272480388001366
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "112D",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "56D",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.0031467904385135475
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "112D",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "56D",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.0031467904385135475
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "28D",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.0013272480388001366
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "56D",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.0031467904385135475
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "28D",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.0013272480388001366
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "112D",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      }
+    ],
+    "formula": {
+      "target_change": 0.13571109374364215,
+      "b": 0.7056169864999123,
+      "c": 0.017175278189466237,
+      "k0": 0.000125,
+      "width0": 256,
+      "mult0": 112
+    },
+    "historical": {
+      "docs/split-ffn-factorial-20261226-measures.csv": "c0ac825c534e387aeec388262488c3919cf22ea9edffd419cb23308d3594493a",
+      "docs/split-ffn-factorial-20261226-contrasts.csv": "3aade2638a8af2b9027c2ba7a8062e9bee7ca9664bc0abb9bd232b8fe78c8946",
+      "docs/split-4096-20261226-reference.csv": "0ec50b12047499db1801d5dce2c6eb8b7766c15fc677ce0506ba4949ee8a6811",
+      "docs/split-4096-20261226-measures.csv": "ce78ed4be08f401447396bda0c2f3a934ede903c9f5903e49a0d0ebb8ae8c3a7",
+      "docs/split-ffn-lr-20261226-measures.csv": "51487c2b84f6b7ce1eb098ef22ab544bb9f0149b566037e0003a8979fdac0b31",
+      "docs/split-ffn-lr-20261226-controls.csv": "90f295e479be449702c1753aa1f5e3cda556a2c9abc436ed5e2cf017d72e21e3",
+      "docs/split-ffn-transfer-20261226-grid.csv": "2caf59150151fd17b76dfb6029606ccbb416f7f00effaa3fc67fed3e7b87f398",
+      "docs/split-ffn-transfer-20261226-holdout.csv": "6c6e58141c4bfe68331028b8a0de369b04d2a04a0ebb229e76f8cccd823210a5",
+      "scripts/split_ffn_budget.py": "5c27ff2dd358a3efca52af156b78b07050c4ae5935ebf7bcfdde2a25f667ebdf",
+      "scripts/split_ffn_transfer.py": "907038f926398f781a80a0e674ceb8a05c95d57d98d52ffefcd411bb7477b9b2",
+      "scripts/split_ffn_grid_probe.py": "32b10d786dabfdc49a68a49ebd783dc37f14a557a89559a13efca562c807bb1f"
+    },
+    "parent": "split-ffn-budget-20261226",
+    "job": "fg26",
+    "runtime": "f66a042598eba1c7101e1ff5eaca7832ccef1e5966c30fec8695de92bcf2341a",
+    "runner": "eb9368da29ca29336611e2e33f1130ba0d3e2a09594a78c1c367649d48bd3723",
+    "base_research_commit": "ea9468bb267dce824a6be9ef8bc3a8487593f781",
+    "source_hashes": {
+      "scripts/run_split.py": "5e40516cafdbc80e2542eb06d48661cbb936c162a38f638cbf620692097332ed",
+      "scripts/split_models.py": "db1b2ff6cb1ba52f285912227265bedd5892b17c456e02537d41b91b09b7ee59",
+      "scripts/split_width.py": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+      "scripts/split_ffn_init.py": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "scripts/split_ffn_lr.py": "f30d842625672554881394673366fa5a13204fef3871962114f4f0a7356d2871",
+      "scripts/split_ffn_matrix.py": "be74890dda47ff2bbe4d894e48efd845579b643251f0d46f8bfdbeb74ad6b8ea",
+      "src/cst_research/studies/split-screen-20261225.json": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "src/cst_research/studies/split-width-ada-20261226.json": "c6c30a3fcf7878520fa9e30d46ee93cc01f591988fe5d635335783777653bed2",
+      "scripts/split_ffn_fast.py": "b162c48ed56846d4b08d8e5d7cb67be7ae721f6bedda22e773cc7ac19eff3c40"
+    },
+    "analysis_hashes": {
+      "scripts/split_ffn_matrix_report.py": "427d6bd2b31abb28ae2c638553c20011fe76ee9bee27a11d06f4b34925ac2e00",
+      "scripts/split_ffn_brackets.py": "72810126cef7da44dc07283146d944fef1bf8cc4b065cd775fb39430e3798e48",
+      "scripts/split_4096_report.py": "549820e706b309c30a827567ea7a453816a4d69ee02c75b3bff6fcd0f28797eb",
+      "scripts/split_ffn_fast.py": "b162c48ed56846d4b08d8e5d7cb67be7ae721f6bedda22e773cc7ac19eff3c40",
+      "scripts/split_ffn_budget.py": "5c27ff2dd358a3efca52af156b78b07050c4ae5935ebf7bcfdde2a25f667ebdf",
+      "scripts/split_ffn_transfer.py": "907038f926398f781a80a0e674ceb8a05c95d57d98d52ffefcd411bb7477b9b2",
+      "scripts/split_ffn_grid_probe.py": "32b10d786dabfdc49a68a49ebd783dc37f14a557a89559a13efca562c807bb1f",
+      "scripts/split_ffn_fast_report.py": "6e8e1d36dd6ec03b3620c1fb6708c13593a6cf9a41dc892dd842f4db6e6799d1",
+      "docs/split-ffn-budget-20261226-partial-measures.csv": "b633b7a26ac6be64e82eea30b110bd2b5aab2e20c34cefdccef887aa2067e4a1"
+    },
+    "launcher": "7f4122d270de73e93b87e91c7a63bf727bb581c0a2e2cb7f0a117e5ca271f77c",
+    "kernel": {
+      "job": "kg11",
+      "sha256": "295a09f830219a036486c360730122ce4f492e9c122071eaed37741284857db8",
+      "revision": "6ee2858e460a61999913146c0bae96c5e0edb0a2",
+      "precision": "FP32, TF32 off"
+    },
+    "runtime_boundary": "Retained FP32 NUFFT approximation to the Split Fourier weight, selected explicitly. The other active configuration is unchanged. First-moment transport only. No decay.",
+    "adaptation": "All 45 configurations retrained from their original initializers under one pinned runtime after 21 reference runs. Reused validation and seeds. Never pool the earlier scores. Report matched differences against the 21 available spectral runs separately.",
+    "legacy_launch": "520df74614847558a3093c8b7a0ca9ec00ff9fea48a1eb48a3c441e3854eaba2",
+    "legacy_partial": "b8f4c59a6398b73d919cca984b47a33820d403a8f7012ac7f99adc252c6f731d"
+  }
+}
