@@ -13,9 +13,12 @@ from scripts import split_ffn_geometry as geo
 try:
     import numpy as np
     import torch
+    from torchcst import kernels
     from torchcst.optim._checkpoint import kernel_manifest
 except ImportError:
     torch = None
+
+HAS_SPLIT_FOURIER = torch is not None and hasattr(kernels, "split_fourier")
 
 
 @unittest.skipIf(torch is None, "requires NumPy, torch, and pinned torchcst")
@@ -64,6 +67,7 @@ class Geometry(unittest.TestCase):
             self.assertEqual(stats["serial_spilled_atoms"], atoms)
             self.assertEqual(stats["serial_fp32_adds"], cells * 16)
 
+    @unittest.skipUnless(HAS_SPLIT_FOURIER, "predates the Split Fourier API")
     def test_saved_denominator_and_displacement(self):
         p = torch.tensor(
             [[2, 3 * geo.speed(128), math.pi / 4, -4 * geo.speed(32), 0]],
@@ -80,6 +84,7 @@ class Geometry(unittest.TestCase):
             self.assertAlmostEqual(row["multiplier_" + role]["50"], 2.125 / (2.125 + d))
         self.assertTrue((geo.multiplier(p, v, g, 2, 0, 128, 32) == 1).all())
 
+    @unittest.skipUnless(HAS_SPLIT_FOURIER, "predates the Split Fourier API")
     def test_full_read_only_checkpoint(self):
         from scripts import run_split as core
 
