@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "id": "split-ffn-replication-20261226",
+  "title": "Validate the revised count on three new training seeds",
+  "status": "COMPLETED",
+  "status_note": "All six fresh fits checked at width 256. The 110D mean gaps were +0.01544 and +0.01909 nats per byte. Two of three seeds passed individually. Removing seed 846112 changes the tail decision.",
+  "runner_entrypoint": "scripts/split_ffn_matrix.py",
+  "protocol_source_path": "docs/split-ffn-replication-20261226.md",
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/ffn-replication-20261226"
+  },
+  "protocol": {
+    "parent": "split-ffn-response-20261226",
+    "job": "xv26",
+    "base_research_commit": "e1b717e73c3e97cfc81f8473d88e01f1a8926e3d",
+    "source_hashes": {
+      "scripts/run_split.py": "5e40516cafdbc80e2542eb06d48661cbb936c162a38f638cbf620692097332ed",
+      "scripts/split_models.py": "db1b2ff6cb1ba52f285912227265bedd5892b17c456e02537d41b91b09b7ee59",
+      "scripts/split_width.py": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+      "scripts/split_ffn_init.py": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "scripts/split_ffn_lr.py": "f30d842625672554881394673366fa5a13204fef3871962114f4f0a7356d2871",
+      "scripts/split_ffn_matrix.py": "be74890dda47ff2bbe4d894e48efd845579b643251f0d46f8bfdbeb74ad6b8ea",
+      "src/cst_research/studies/split-screen-20261225.json": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "src/cst_research/studies/split-width-ada-20261226.json": "c6c30a3fcf7878520fa9e30d46ee93cc01f591988fe5d635335783777653bed2"
+    },
+    "historical": {
+      "docs/split-ffn-response-20261226-parts.csv": "521b3c89c5457fc669ffb3f8438dbed5554ffbea3a66cad203d7e43f65321fdf",
+      "docs/split-ffn-response-20261226-extra.csv": "78c28dfb09b048de4e3b291757d69d84c6046e32b1cf56d9ca68497005774ca0",
+      "docs/split-ffn-response-20261226-scores.csv": "95effe24a55a1cbcffab21fc5874978245f02395e971679ea3f7c7b286811236",
+      "scripts/split_ffn_response.py": "7879436255f7b19a18533bb210de8746ca0e699b36a53511134019ec8b77eab8",
+      "scripts/split_ffn_replication.py": "b4c48edf54292c0b848ee04d0ab02c15b8706444eed7cb5f21e6860281fac9a8"
+    },
+    "original": {
+      "original": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "auto": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "explicit": "014c24290b7e7e6360b7a9770dd44555adbb2047f07c8a56687123ece838d252"
+    },
+    "launcher": "31e468ba52f8ec365a23f83ca4368675f217c209286fa62579028ba795209dd3",
+    "data": "WikiText-103 raw v1. Same train and two disjoint validation arrays as parent, no test. Exploratory reuse of validation.",
+    "train_sha256": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+    "validation_sha256": "075d8d73a71e4f906da9da68236481ca13973328405c014ab7a06649093faa48",
+    "tail_sha256": "dde90b26183bb9942bab66e7790a14483a9a4071058fcf41539770675dad2242",
+    "runtime_boundary": "Full fits of a 110D FFN at a fixed .008 Atom rate selected with the revised response inverse, and full Dense at the same seeds. Explicit FP32 spectral weights, no weight decay, first moment transport only, ordinary rate .001.",
+    "timing": "Synchronized sampling through updates after 10 warmup steps, excludes evaluation. Allocator peaks include setup and in-training validation, before reload. Historical costs remain separate.",
+    "steps": 7680,
+    "comparison": "Replicate the rate-based training check after the revision to the count formula. Before observing the three new initialization and batch seeds 846111,846112,846113, fix D=256 and eta=.008. The revised rational response curve gives continuous m=110.4291, so use m=110, A=28160 per FFN matrix, and recompute lambda from the rounded count. Measure each at the unchanged objective, rate and initialization policy through 7680 training steps along with a new paired full Dense at the same seed. No warm-up or decay of the learning rate, no weight decay, first moment transport only. Training order is unchanged between members of a pair.\nThe primary criterion requires both three-seed mean validation CE differences (CST minus Dense) at most +0.02 nats per predicted byte. Report all seed differences and passes, the two segment means and a leave-one-seed-out sensitivity. The earlier 111D study used other seeds and the original inverse rule. Do not treat those seeds as directly paired, pool them into the primary criterion, or use them to identify a causal count effect. Width 256 and the reference .008 rate were already known from earlier work. These are independent training seeds, not a new width, method search or unused validation segment.\nRun after the prospective finite check if sufficient time is available. No conditioning on outcome of that check. The revised rule has no effect on the original budget study or training trajectories.",
+    "seeds": [
+      846111,
+      846112,
+      846113
+    ],
+    "plan": [
+      {
+        "width": 256,
+        "seed": 846111,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846111,
+        "rule": "revised",
+        "mult": 110,
+        "eta": 0.008,
+        "penalty": 0.015484862640079918
+      },
+      {
+        "width": 256,
+        "seed": 846112,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846112,
+        "rule": "revised",
+        "mult": 110,
+        "eta": 0.008,
+        "penalty": 0.015484862640079918
+      },
+      {
+        "width": 256,
+        "seed": 846113,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846113,
+        "rule": "revised",
+        "mult": 110,
+        "eta": 0.008,
+        "penalty": 0.015484862640079918
+      }
+    ],
+    "forecast": {
+      "width": 256,
+      "continuous_mult": 110.42914985925105,
+      "mult": 110,
+      "atoms": 28160,
+      "eta": 0.008,
+      "penalty": 0.015484862640079918,
+      "predicted": 0.13528128157144786,
+      "target": 0.13571109374364215,
+      "ffn_share": 0.537109375,
+      "sites": true,
+      "within_budget": true,
+      "outside_count_range": false,
+      "outside_width_range": false
+    },
+    "margin": 0.02,
+    "before": "3036a30c0ffd561507cdb60556fe8c5037b5d621155ae449d286e127365746f6",
+    "archives": {
+      "launch": "c6f049e61ba5036f594b51ec773d32e7fd0ff096d99c2be30d685b125ca728a3",
+      "measurements": "5db4b88698a7eb8c62c85998c23ab1e2910e1c78b94802e38f4fbb60e2077d94"
+    },
+    "analysis_hashes": {
+      "tests/test_split_ffn_replication.py": "798729ceaa7602f536d3c847f6422836f1cc8ad4205ac6409d6b9861e6630cbf",
+      "docs/split-ffn-replication-20261226-measures.csv": "de33a2d05a7a0b2c78cb77fca076e8a28d2cc404c0ebc3bf1e18dbb6fbf79c85",
+      "docs/split-ffn-replication-20261226-gaps.csv": "6366b47694bec07999879370c9021fca034a9053aff190a8af9062ce52e824fe"
+    },
+    "environment": "RTX 6000 Ada 49140 MiB, driver 570.86.15, SM 8.9, PyTorch 2.9.1+cu128, Triton 3.5.1. CPU reference PyTorch 2.13.0."
+  }
+}
