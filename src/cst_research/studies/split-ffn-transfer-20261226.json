@@ -1,0 +1,830 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "id": "split-ffn-transfer-20261226",
+  "title": "Test width and count forecasts of the first FFN update",
+  "status": "COMPLETED",
+  "status_note": "All 90 finite GPU steps matched. The mean absolute deviation of the output ratio was 2.17% in the 45 held-out cases, below the 5% descriptive threshold. Supplementary CPU checks concern initialization only.",
+  "runner_entrypoint": "scripts/split_ffn_transfer_step.py",
+  "protocol_source_path": "docs/split-ffn-transfer-20261226.md",
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/ffn-transfer-20261226"
+  },
+  "protocol": {
+    "parent": "split-ffn-lr-20261226",
+    "job": "tp26",
+    "base_research_commit": "73356f3b82ada2284123131e275f48574067f2f8",
+    "source_hashes": {
+      "scripts/run_split.py": "5e40516cafdbc80e2542eb06d48661cbb936c162a38f638cbf620692097332ed",
+      "scripts/split_models.py": "db1b2ff6cb1ba52f285912227265bedd5892b17c456e02537d41b91b09b7ee59",
+      "scripts/split_width.py": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+      "scripts/split_ffn_init.py": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "scripts/split_ffn_lr.py": "f30d842625672554881394673366fa5a13204fef3871962114f4f0a7356d2871",
+      "scripts/split_ffn_matrix.py": "be74890dda47ff2bbe4d894e48efd845579b643251f0d46f8bfdbeb74ad6b8ea",
+      "scripts/split_ffn_grid_probe.py": "32b10d786dabfdc49a68a49ebd783dc37f14a557a89559a13efca562c807bb1f",
+      "scripts/split_ffn_transfer.py": "907038f926398f781a80a0e674ceb8a05c95d57d98d52ffefcd411bb7477b9b2",
+      "scripts/split_ffn_transfer_step.py": "ccf10f2160f8355a881f9944eeb7cf90d8133936ce4879953f7e7b698a055241",
+      "scripts/split_4096_report.py": "549820e706b309c30a827567ea7a453816a4d69ee02c75b3bff6fcd0f28797eb",
+      "scripts/split_4096.py": "06bc5d59efb2de7acf2f4c2ffde605f9f1fc30956389b2ebb410ef9e337c8b85",
+      "scripts/split_ffn_prediction.py": "1888b8ee926b552b90f4803266ae442d369d7346ff3a307a0c83d29a8e5ecb2c",
+      "scripts/split_ffn_count.py": "bb5432b19861f07801b153738445c4b6a827f9821d7ef3e7459858bfdfa42175",
+      "scripts/split_ffn_count_probe.py": "99dbae4dec6016e57276ec48bff24953de84aefe80a47ba9987f1c417dea845b",
+      "scripts/split_ffn_lambda.py": "40e10428b39ca7846b0d7981977468758956d3af1492e34fcd5242a309dd6e64",
+      "src/cst_research/studies/split-screen-20261225.json": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "src/cst_research/studies/split-width-ada-20261226.json": "c6c30a3fcf7878520fa9e30d46ee93cc01f591988fe5d635335783777653bed2"
+    },
+    "historical": {
+      "docs/split-ffn-transfer-20261226-grid.csv": "2caf59150151fd17b76dfb6029606ccbb416f7f00effaa3fc67fed3e7b87f398",
+      "docs/split-ffn-transfer-20261226-holdout.csv": "6c6e58141c4bfe68331028b8a0de369b04d2a04a0ebb229e76f8cccd823210a5",
+      "docs/split-ffn-transfer-20261226-calibration.csv": "83251d6793e10b6c4544028cb727a164c1699d25d8227ff4d754fddf0255ca4f",
+      "docs/split-ffn-lr-20261226-jacobian.csv": "1b86f940a1975bb0a0b9fe191c28bc8c8ca3e1f5b756bb42b4e6df425332d1ac",
+      "docs/split-ffn-112d-20261226-first.csv": "08e003490fe5d40fcc30ab49dffc31dc409069d766eadd7422ba32c5f614172e"
+    },
+    "original": {
+      "original": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "auto": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "explicit": "014c24290b7e7e6360b7a9770dd44555adbb2047f07c8a56687123ece838d252"
+    },
+    "launcher": "600c8721f6273f52b1e7ae817f3b0ba9fdd400f73bed89931dd5a7a89e07fbd9",
+    "data": "WikiText-103 raw v1. Only two nonoverlapping train windows per seed. No validation, test or external datasets used for the first-step forecasts. Original validation digests are kept for provenance.",
+    "train_sha256": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+    "validation_sha256": "075d8d73a71e4f906da9da68236481ca13973328405c014ab7a06649093faa48",
+    "tail_sha256": "dde90b26183bb9942bab66e7790a14483a9a4071058fcf41539770675dad2242",
+    "runtime_boundary": "Public TorchCST FP32 spectral-weight option on CUDA. CSTAdam first transport on, second off, no decay. Only the FFN parameters update. CPU uses an idealized local derivative separately.",
+    "timing": "Single diagnostic pass per condition, including setup, first update, two training batches and branch checks. Per-case allocator peaks. No speed comparisons.",
+    "steps": 1,
+    "comparison": "Compare blind forecasts of an FFN-only first update at fixed block inputs to finite FP32 Adam measurements. The CPU analysis used the stated two calibration counts at width 256, then new holdout widths, counts and seeds. The GPU panel was set after the idealized CPU measurements and before any GPU step with this rule. Compare actual branch change divided by the seed-matched Dense change. Report mean absolute fractional deviation and worst case separately for holdout and training-width grid. The descriptive target is <=5% mean error on the 45 holdout cases. Record the next training batch CE change. No long-run or optimal-rate claims.",
+    "seeds": [
+      846031,
+      846032,
+      846033,
+      846034,
+      846035,
+      846036
+    ],
+    "plan": [
+      {
+        "width": 320,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 0,
+        "eta": 0.0008,
+        "penalty": 0
+      },
+      {
+        "width": 320,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 7,
+        "eta": 0.056443942283885135,
+        "penalty": 0.000495196624965854
+      },
+      {
+        "width": 320,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 21,
+        "eta": 0.02867916092485645,
+        "penalty": 0.001688065140902829
+      },
+      {
+        "width": 320,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 42,
+        "eta": 0.01753000195938888,
+        "penalty": 0.003905608216516854
+      },
+      {
+        "width": 320,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 84,
+        "eta": 0.010102390794096356,
+        "penalty": 0.009584323713924021
+      },
+      {
+        "width": 320,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 140,
+        "eta": 0.006503696269274472,
+        "penalty": 0.019219839737987108
+      },
+      {
+        "width": 640,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 0,
+        "eta": 0.0004,
+        "penalty": 0
+      },
+      {
+        "width": 640,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 7,
+        "eta": 0.056443942283885135,
+        "penalty": 0.0003501568915340469
+      },
+      {
+        "width": 640,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 21,
+        "eta": 0.02867916092485645,
+        "penalty": 0.0011936423082170152
+      },
+      {
+        "width": 640,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 42,
+        "eta": 0.01753000195938888,
+        "penalty": 0.0027616820545569654
+      },
+      {
+        "width": 640,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 84,
+        "eta": 0.010102390794096356,
+        "penalty": 0.006777140291202711
+      },
+      {
+        "width": 640,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 140,
+        "eta": 0.006503696269274472,
+        "penalty": 0.01359047901204936
+      },
+      {
+        "width": 896,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 0,
+        "eta": 0.00028571428571428574,
+        "penalty": 0
+      },
+      {
+        "width": 896,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 7,
+        "eta": 0.056443942283885135,
+        "penalty": 0.0002959365867025114
+      },
+      {
+        "width": 896,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 21,
+        "eta": 0.02867916092485645,
+        "penalty": 0.0010088118754135779
+      },
+      {
+        "width": 896,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 42,
+        "eta": 0.01753000195938888,
+        "penalty": 0.0023340473386162103
+      },
+      {
+        "width": 896,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 84,
+        "eta": 0.010102390794096356,
+        "penalty": 0.005727728952002029
+      },
+      {
+        "width": 896,
+        "seed": 846034,
+        "rule": "holdout",
+        "mult": 140,
+        "eta": 0.006503696269274472,
+        "penalty": 0.011486051160832124
+      },
+      {
+        "width": 320,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 0,
+        "eta": 0.0008,
+        "penalty": 0
+      },
+      {
+        "width": 320,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 7,
+        "eta": 0.056443942283885135,
+        "penalty": 0.000495196624965854
+      },
+      {
+        "width": 320,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 21,
+        "eta": 0.02867916092485645,
+        "penalty": 0.001688065140902829
+      },
+      {
+        "width": 320,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 42,
+        "eta": 0.01753000195938888,
+        "penalty": 0.003905608216516854
+      },
+      {
+        "width": 320,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 84,
+        "eta": 0.010102390794096356,
+        "penalty": 0.009584323713924021
+      },
+      {
+        "width": 320,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 140,
+        "eta": 0.006503696269274472,
+        "penalty": 0.019219839737987108
+      },
+      {
+        "width": 640,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 0,
+        "eta": 0.0004,
+        "penalty": 0
+      },
+      {
+        "width": 640,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 7,
+        "eta": 0.056443942283885135,
+        "penalty": 0.0003501568915340469
+      },
+      {
+        "width": 640,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 21,
+        "eta": 0.02867916092485645,
+        "penalty": 0.0011936423082170152
+      },
+      {
+        "width": 640,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 42,
+        "eta": 0.01753000195938888,
+        "penalty": 0.0027616820545569654
+      },
+      {
+        "width": 640,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 84,
+        "eta": 0.010102390794096356,
+        "penalty": 0.006777140291202711
+      },
+      {
+        "width": 640,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 140,
+        "eta": 0.006503696269274472,
+        "penalty": 0.01359047901204936
+      },
+      {
+        "width": 896,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 0,
+        "eta": 0.00028571428571428574,
+        "penalty": 0
+      },
+      {
+        "width": 896,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 7,
+        "eta": 0.056443942283885135,
+        "penalty": 0.0002959365867025114
+      },
+      {
+        "width": 896,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 21,
+        "eta": 0.02867916092485645,
+        "penalty": 0.0010088118754135779
+      },
+      {
+        "width": 896,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 42,
+        "eta": 0.01753000195938888,
+        "penalty": 0.0023340473386162103
+      },
+      {
+        "width": 896,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 84,
+        "eta": 0.010102390794096356,
+        "penalty": 0.005727728952002029
+      },
+      {
+        "width": 896,
+        "seed": 846035,
+        "rule": "holdout",
+        "mult": 140,
+        "eta": 0.006503696269274472,
+        "penalty": 0.011486051160832124
+      },
+      {
+        "width": 320,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 0,
+        "eta": 0.0008,
+        "penalty": 0
+      },
+      {
+        "width": 320,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 7,
+        "eta": 0.056443942283885135,
+        "penalty": 0.000495196624965854
+      },
+      {
+        "width": 320,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 21,
+        "eta": 0.02867916092485645,
+        "penalty": 0.001688065140902829
+      },
+      {
+        "width": 320,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 42,
+        "eta": 0.01753000195938888,
+        "penalty": 0.003905608216516854
+      },
+      {
+        "width": 320,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 84,
+        "eta": 0.010102390794096356,
+        "penalty": 0.009584323713924021
+      },
+      {
+        "width": 320,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 140,
+        "eta": 0.006503696269274472,
+        "penalty": 0.019219839737987108
+      },
+      {
+        "width": 640,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 0,
+        "eta": 0.0004,
+        "penalty": 0
+      },
+      {
+        "width": 640,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 7,
+        "eta": 0.056443942283885135,
+        "penalty": 0.0003501568915340469
+      },
+      {
+        "width": 640,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 21,
+        "eta": 0.02867916092485645,
+        "penalty": 0.0011936423082170152
+      },
+      {
+        "width": 640,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 42,
+        "eta": 0.01753000195938888,
+        "penalty": 0.0027616820545569654
+      },
+      {
+        "width": 640,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 84,
+        "eta": 0.010102390794096356,
+        "penalty": 0.006777140291202711
+      },
+      {
+        "width": 640,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 140,
+        "eta": 0.006503696269274472,
+        "penalty": 0.01359047901204936
+      },
+      {
+        "width": 896,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 0,
+        "eta": 0.00028571428571428574,
+        "penalty": 0
+      },
+      {
+        "width": 896,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 7,
+        "eta": 0.056443942283885135,
+        "penalty": 0.0002959365867025114
+      },
+      {
+        "width": 896,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 21,
+        "eta": 0.02867916092485645,
+        "penalty": 0.0010088118754135779
+      },
+      {
+        "width": 896,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 42,
+        "eta": 0.01753000195938888,
+        "penalty": 0.0023340473386162103
+      },
+      {
+        "width": 896,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 84,
+        "eta": 0.010102390794096356,
+        "penalty": 0.005727728952002029
+      },
+      {
+        "width": 896,
+        "seed": 846036,
+        "rule": "holdout",
+        "mult": 140,
+        "eta": 0.006503696269274472,
+        "penalty": 0.011486051160832124
+      },
+      {
+        "width": 256,
+        "seed": 846031,
+        "rule": "grid",
+        "mult": 0,
+        "eta": 0.001,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846031,
+        "rule": "grid",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.002654496077600273
+      },
+      {
+        "width": 256,
+        "seed": 846031,
+        "rule": "grid",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.006293580877027095
+      },
+      {
+        "width": 256,
+        "seed": 846031,
+        "rule": "grid",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01580590843439016
+      },
+      {
+        "width": 512,
+        "seed": 846031,
+        "rule": "grid",
+        "mult": 0,
+        "eta": 0.0005,
+        "penalty": 0
+      },
+      {
+        "width": 512,
+        "seed": 846031,
+        "rule": "grid",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.0018770121771042453
+      },
+      {
+        "width": 512,
+        "seed": 846031,
+        "rule": "grid",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.004450233716091837
+      },
+      {
+        "width": 512,
+        "seed": 846031,
+        "rule": "grid",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 1024,
+        "seed": 846031,
+        "rule": "grid",
+        "mult": 0,
+        "eta": 0.00025,
+        "penalty": 0
+      },
+      {
+        "width": 1024,
+        "seed": 846031,
+        "rule": "grid",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.0013272480388001366
+      },
+      {
+        "width": 1024,
+        "seed": 846031,
+        "rule": "grid",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.0031467904385135475
+      },
+      {
+        "width": 1024,
+        "seed": 846031,
+        "rule": "grid",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      },
+      {
+        "width": 256,
+        "seed": 846032,
+        "rule": "grid",
+        "mult": 0,
+        "eta": 0.001,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846032,
+        "rule": "grid",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.002654496077600273
+      },
+      {
+        "width": 256,
+        "seed": 846032,
+        "rule": "grid",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.006293580877027095
+      },
+      {
+        "width": 256,
+        "seed": 846032,
+        "rule": "grid",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01580590843439016
+      },
+      {
+        "width": 512,
+        "seed": 846032,
+        "rule": "grid",
+        "mult": 0,
+        "eta": 0.0005,
+        "penalty": 0
+      },
+      {
+        "width": 512,
+        "seed": 846032,
+        "rule": "grid",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.0018770121771042453
+      },
+      {
+        "width": 512,
+        "seed": 846032,
+        "rule": "grid",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.004450233716091837
+      },
+      {
+        "width": 512,
+        "seed": 846032,
+        "rule": "grid",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 1024,
+        "seed": 846032,
+        "rule": "grid",
+        "mult": 0,
+        "eta": 0.00025,
+        "penalty": 0
+      },
+      {
+        "width": 1024,
+        "seed": 846032,
+        "rule": "grid",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.0013272480388001366
+      },
+      {
+        "width": 1024,
+        "seed": 846032,
+        "rule": "grid",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.0031467904385135475
+      },
+      {
+        "width": 1024,
+        "seed": 846032,
+        "rule": "grid",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      },
+      {
+        "width": 256,
+        "seed": 846033,
+        "rule": "grid",
+        "mult": 0,
+        "eta": 0.001,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846033,
+        "rule": "grid",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.002654496077600273
+      },
+      {
+        "width": 256,
+        "seed": 846033,
+        "rule": "grid",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.006293580877027095
+      },
+      {
+        "width": 256,
+        "seed": 846033,
+        "rule": "grid",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01580590843439016
+      },
+      {
+        "width": 512,
+        "seed": 846033,
+        "rule": "grid",
+        "mult": 0,
+        "eta": 0.0005,
+        "penalty": 0
+      },
+      {
+        "width": 512,
+        "seed": 846033,
+        "rule": "grid",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.0018770121771042453
+      },
+      {
+        "width": 512,
+        "seed": 846033,
+        "rule": "grid",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.004450233716091837
+      },
+      {
+        "width": 512,
+        "seed": 846033,
+        "rule": "grid",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 1024,
+        "seed": 846033,
+        "rule": "grid",
+        "mult": 0,
+        "eta": 0.00025,
+        "penalty": 0
+      },
+      {
+        "width": 1024,
+        "seed": 846033,
+        "rule": "grid",
+        "mult": 28,
+        "eta": 0.023544958505458208,
+        "penalty": 0.0013272480388001366
+      },
+      {
+        "width": 1024,
+        "seed": 846033,
+        "rule": "grid",
+        "mult": 56,
+        "eta": 0.014044206211912628,
+        "penalty": 0.0031467904385135475
+      },
+      {
+        "width": 1024,
+        "seed": 846033,
+        "rule": "grid",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      }
+    ],
+    "cpu_plan": "Prospective training-only check (before evaluating the new first steps, 2026-12-26 UTC). Anchor width 256, m0=112, A0=28672, eta0=0.008, lambda0=1/64 from count112h. Three independent initializations 846031,846032,846033. No selection on validation in this diagnostic. Compare widths 256,384,512,768,1024 and integer A=mD at m=4,8,14,28,56,112 plus m=16 at 256. No new training trajectory here. Use an analytic integer-grid linearization of the balanced Split Fourier update and check it against the Fourier reference. Compare to 4096 fixed first-batch H of seeds 846024-26 under the old product and to the existing 112D finite updates at 256 as calibration. For the latter use seeds 846007-9.\nProduct K=eta*lambda = .008/64 * sqrt(A/28672) / (D/256), chosen to preserve geometry penalty-to-gradient ratio under assumed u proportional to D^(-1/2); test how well this holds. At fixed A it reduces to 1/D, at fixed m it reduces to 1/sqrt(D). Compare a rate .008 sqrt(112/m) preserving eta/|a| to .008(112/m), and calculate the rate matching Dense initial FFN movement from observed H. First and next training batches disjoint. At each (width,seed) calculate Dense actual FFN-only change at eta_b=.001*256/D. For each m, record initial activation, geometry retention, ideal unrounded H=mean over blocks RMS(J_F q), change from 2 rate predictions divided by Dense change, same-initial-weights Dense reference directional agreement, and predicted decrease on next train batch at matched output response. Measure no gradient through Adam. Keep these descriptive and separate from final CE. If memory is constrained use bounded chunks. Record all numerical caveats and distinct GPU training decisions.",
+    "extra_plan": "Additional analysis designed after observing the first 93 ideal-grid steps. Keep the product law K=0.000125 sqrt(m/112)/sqrt(D/256). Fit H(m)^2=b*m+c*m^2 from means at m=14 and m=112 at D=256, and use D=256 mean Dense FFN change as target. Closed 2-point fit b=0.7056169864999123, c=0.017175278189466237. Target 0.13571109374364215. Hold-out widths 320,640,896, unseen counts per unit width 7,21,42,84,140, fresh seeds 846034,846035,846036. Forecast eta=target/H(m), lambda=K/eta. Compare relative error of forecast eta to measured Dense output RMS / integer-grid H at each of 45 settings, unweighted MAPE and maximum. Compare alternatives (m/112)^(-1/2) and (m/112)^(-1) with the same m=112 anchor, and a log-log line fitted to the two calibration points. Separate comparisons in the grid and on GPU. No change to registration of ongoing 4096 training. This prediction describes a first-order step only.",
+    "plan_hashes": {
+      "probe-plan.txt": "f3885aa2b1d4432b513c13a518a0285f0b62220a3a7f88aab5e21628be3bf934",
+      "holdout-plan.txt": "54bd18a1def68e9abf5d8394ba2befefd4a643106647782391a2b0af3058614d",
+      "pre-probe.sha256": "2a64dbc88f3382ffa9d9b8695e3a5548fc6c7af30567fc8e26c02f5be4b527d2",
+      "holdout-pre.sha256": "6487dc66de352e1d5fd033620227188f1ecdc141eed2483de0100055b17bf8ef"
+    },
+    "archives": {
+      "launch": "1bf514450d42bf5a0cbdc2015adfeeac13c54e8d1dc7bc6c805f2e464470d5aa",
+      "measurements": "06f69837faf8fd2e6a5438b9558203d6e27b748eb0113938e2a97b2d5c7bdee8"
+    },
+    "analysis_hashes": {
+      "scripts/split_ffn_transfer_report.py": "8208d8cf950807ccbe855c42296b3943d4aa539865748f2718d7f8e020f6df55",
+      "scripts/split_ffn_energy.py": "2090d4ba584887339bdd888e41f6919549e5c0770b9c7f21c48f2ee23ebb9b97",
+      "scripts/split_ffn_shape.py": "aff7dbeb76df3d81e1b3e4538ed5a3d6b9b1bac72482a792d6525d4070992740",
+      "scripts/split_ffn_rms.py": "bcbf5d8dd23d955db999b7fa3c0d6b68d4365d8c2a30caee26b222696dba6974",
+      "tests/test_split_ffn_transfer.py": "e915bccc8f9d6d70d0a5d15fdb12eabad105695ae2f0ab08d044dd0ddd8d82f2",
+      "docs/split-ffn-transfer-20261226-finite.csv": "7d19d37ec38c583d489be5314f679a2fef52a587ebe06d66ed5821f1be29c36e",
+      "docs/split-ffn-transfer-20261226-energy.csv": "a262000e71d1ede5208ac1557013c804986fb0d94be5ef852ab240b9af77f256",
+      "docs/split-ffn-transfer-20261226-shape.csv": "6a0dc177032a7958791c37ab67e0d26bd9bf6aca98b698fe892de2f2a86a3876",
+      "docs/split-ffn-transfer-20261226-rms.csv": "186e6e2edcfb257b2c1192e148d7304c0bf3e80940e582e5c73fda32b76f301d"
+    },
+    "environment": "RTX 6000 Ada 49140 MiB, driver 570.86.15, SM 8.9, PyTorch 2.9.1+cu128, Triton 3.5.1. CPU reference PyTorch 2.13.0.",
+    "supplementary_plans": {
+      "energy-plan.txt": {
+        "text": "Exploratory decomposition after observing H. For D=256,512,1024 and m=4,8,14,28,56,112, use seed 846031 first and expand to 846032 and 846033 as resources permit. Partition each FFN's two projections into m matched groups with D Atoms in each projection per group. Measure the mean self energy and pairwise interaction via exact finite sums in the initial Jacobian product. Compare the original grouping and independently permuted assignments for each projection. Use the same ideal-grid first update, gradient and K as the CPU probe. Interpret the grouping as a sensitivity diagnostic. No claim of independent groups. Check reconstruction against unpartitioned derivative and recorded H.",
+        "sha256": "f0cca84859e34fadcceca33d06bfaef2e5fd70999e52db596a13315a3a747b88"
+      },
+      "shape-v2/shape-plan.txt": {
+        "text": "Supplementary mechanism check for the u exponent, designed after the exploratory ideal grid on 2026-12-26, before looking at the new training seeds. Use balanced integer-limit FFNs, three new training seeds 846041, 846042, 846043, widths 192,256,384,512,768,1024,1280 and counts 4D,28D,112D. Evaluate just the first training batch using FP32 on one CPU thread. No validation data. For each of the six projections obtain inputs X of shape N by n_in, incoming preactivation gradients Z of shape N by n_out, and G=Z.T@X. Verify G against autograd. Compute the median absolute center gradient divided by the absolute Atom amplitude across both centers, u. Check u = sqrt(N/n_out) * RMS(X) * ||Z||_F * rho * nu where rho=||G||_F/(||X||_F ||Z||_F), nu=median(u_i)/RMS(G). Inspect the factors separately, averaging OLS log-log slopes vs width per seed, count, projection type and block. Also calculate the middle three primary widths and the 256 to 1024 endpoint contrast for comparison. Distinguish the identity from the empirical stability of factors. Record the all-center RMS to generic gradient ratio and the RMS of sampled vs all center derivatives for a further decomposition of nu. Do not retune any GPU rates.\nUse FP64 vector norm reductions, retaining FP32 gradients and unaltered comparison checks. First version failed identity tolerance in FP32 norm reductions.",
+        "sha256": "09571165132068110debf61941715bcca971443dee52ca02e770c693191d06d8"
+      },
+      "rms-plan.txt": {
+        "text": "Supplementary check on separately varying amplitude allocation and FFN RMS, after baseline inspection and before any fb26 results. CPU only. New seeds 846051,846052,846053, widths 256,512,1024, m=4,28,112 and five conditions per case. Use identical starts, ordinary weights, Atom centers and signs. Measure baseline FFN output RMS separately in each block on the first training batch. In order from first to last block: keep or multiply the initial expansion amplitude by 0.5 or 2, then calibrate each contraction once to reach its own matched baseline output RMS on that batch. For a different contrast keep the expansion unchanged and use half or twice the baseline branch RMS. Evaluate the achieved ratios on that batch and a disjoint second train batch. Hold the product K at the standard forecast throughout. Compute u medians in each table, retained movement, and K required to reproduce each table's reference median retention. Measure H at the unchanged product, and the forecast eta error relative to the actual dense output change divided by H, separately by condition. Compare paired ratios against the reference at fixed (D,m,seed), with medians and ranges across the 27 cases. Record all conditions. Diagnostic comparison only, no change to the GPU design or claims about the best initialization.",
+        "sha256": "fa34c3c2344c22ea73add7383a5fa1a40e96c3f33eb8939d0f053937e08ec205"
+      }
+    }
+  }
+}
