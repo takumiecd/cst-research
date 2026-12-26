@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "id": "split-ffn-amplitude-20261226",
+  "title": "Split Fourier FFN amplitude and first-step coefficient retention",
+  "status": "COMPLETED",
+  "status_note": "CPU-only frozen initialization study. Measured 24 configurations including distinct seeds with eight training batches per configuration. Reused archived 7D summaries for the late comparison. No new training or per-amplitude late estimates.",
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "runner_entrypoint": "scripts/split_ffn_amplitude.py",
+  "protocol_source_path": "docs/split-ffn-amplitude-20261226.md",
+  "protocol": {
+    "parent": "split-ffn-count-20261226",
+    "base_research_commit": "3df9671aee5841cfbab20aa75984080d6d681dd9",
+    "width": 256,
+    "batches": 8,
+    "initial_seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "fresh_seeds": [
+      846010,
+      846011,
+      846012
+    ],
+    "atom_lr": 0.016,
+    "penalty": 0.015625,
+    "eps": 1e-8,
+    "comparison": "Keep at least half the unpenalized first coefficient in 80% of position coordinates. Median of per-configuration conditional ceilings. Check adjacent whole fan-ins at new seeds with at least 4D contraction Atoms for hidden-unit coverage. The 90% panel was added after initial measurements. Exploratory screen only.",
+    "data": "Original WikiText-103 training bytes and initial order, 24 sequences of 64 predictions per batch. No optimizer step. No validation or test examples read. Separate retrospective comparison to already published 7D validation CE.",
+    "runtime_boundary": "Pinned Split Fourier on CPU. Asymmetric models override each down projection with the corresponding same-seed contraction of the indicated size. No public changes or GPU measurement.",
+    "timing": "No training or timing comparison. CPU-only diagnostic with a single torch thread.",
+    "source_hashes": {
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "base_runner": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "initial_consumer": "e050048edaab0a3a6c24184c6e4d02a3320b626c0614f28055fee39956df63bc",
+      "replay": "f42a2289653df40bccad0685f69fed48c6eac69e44fa3307726e309659eb49ee",
+      "strict_wrapper": "91b9c5b65b12bb97494f5005d2a333d62fb7ac67aa89ebb14e100ee5a4ec0d36"
+    },
+    "measurements_sha256": "46405eac9ee57e2956fa78d2621e989588b154cce662d16595273e942b9ff5f9",
+    "archives_sha256": {
+      "all.csv": "46405eac9ee57e2956fa78d2621e989588b154cce662d16595273e942b9ff5f9",
+      "frozen.csv": "1d56a3e580f02e196230e0a59c43d4b505a64b03d66dc3f683a445172b639ddf",
+      "frozen_source.py": "e050048edaab0a3a6c24184c6e4d02a3320b626c0614f28055fee39956df63bc",
+      "release.py": "f42a2289653df40bccad0685f69fed48c6eac69e44fa3307726e309659eb49ee",
+      "late.csv": "b1d6c5252e265a97af7db02e0cd87100b35eaea97832f0111d969a49c237cb9b",
+      "early.csv": "05cb054e4369d9294cd04446ab32c866eeb003e3f9c45cf911ad923b21920caa",
+      "extra.csv": "8b2fa18c023c8b945357cc92ca1377efce67adc9ec9e2b06a4f03adf4157191a",
+      "design.md": "4259c3dc32f2aa9908a4a10fc549d1e67c0f5ba93aacda6b294a2ef2b71fca49",
+      "supplement.py": "91b9c5b65b12bb97494f5005d2a333d62fb7ac67aa89ebb14e100ee5a4ec0d36"
+    },
+    "late": {
+      "parent": "split-ffn-lambda-20261226",
+      "file": "sens-grid26.csv",
+      "sha256": "8fbc857903a5b716d8a5e0db633fcce7b86d6ef3222eba02d9683f76e6773d85",
+      "scope": "Previously measured geometry coordinates at step 7680, 7D only. Includes phases."
+    }
+  },
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/amplitude-20261226"
+  }
+}
