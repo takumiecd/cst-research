@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "split-ffn-112d-20261226",
+  "title": "Doubling both FFN Atom counts from 56D to 112D at width 256",
+  "status": "COMPLETED",
+  "status_note": "Verified paired 112D fits on a single RTX 6000 Ada. Mean CE gaps to Dense for 0.016 were +0.032164 / +0.030357. The additional half-rate runs yielded +0.015230 / +0.015580. No test data.",
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "runner_entrypoint": "scripts/split_ffn_count.py",
+  "protocol_source_path": "docs/split-ffn-112d-20261226.md",
+  "protocol": {
+    "parent": "split-ffn-count-20261226",
+    "reference": "split-ffn-count-20261226",
+    "base_research_commit": "7fe9ee4537ec26f4b64882b9fef7210709a10da7",
+    "width": 256,
+    "steps": 7680,
+    "seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "total_fits": 3,
+    "comparison": "Compare 112D minus 56D validation CE and 112D minus Dense in nats per predicted byte per seed and on average. Check if mean gaps are at most +0.02 on BOTH slices. Exploratory use of previous validation. No test data.",
+    "primary": "Balanced 112D up and down (28672 Atoms per matrix) on all six FFN projections. Same batches, ordinary weights, 0.016 Atom rate, 1/64 movement penalty, first transport only, ordinary Adam at 0.001 as count26.",
+    "data": "WikiText-103 raw v1, 24 x 64 targets per update. Same input hashes as split-screen-20261225 and split-width-ada-20261226. Validation prefix 131072 and disjoint tail 1015808. No test data.",
+    "runtime_boundary": "Existing split_ffn_count.run_one with a new input row. The public CSTAdam and Split Fourier operators, internal AUTO FP32 selector and initializer are unchanged.",
+    "timing": "Synchronized complete eager steps excluding 10 warm-up updates and validation. Setup includes initial validation. CUDA allocator peaks through in-training evaluation, excluding checkpoint replay.",
+    "source_hashes": {
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "runner": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "protocol": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "consumer": "bb5432b19861f07801b153738445c4b6a827f9821d7ef3e7459858bfdfa42175",
+      "grouped_adam": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "tail_code": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac"
+    },
+    "reference_measures_sha256": "58d610aef793d26f2f46879becd510dc502efa6a5ffee0f757a38cd38c91c5ad",
+    "mult": 112,
+    "data_hashes": {
+      "train": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+      "validation": "075d8d73a71e4f906da9da68236481ca13973328405c014ab7a06649093faa48",
+      "tail": "dde90b26183bb9942bab66e7790a14483a9a4071058fcf41539770675dad2242"
+    },
+    "post_hoc": "After launch we estimated the first-update coefficient on CPU for the D=128 7D attention references at lambda=1, and for D=256 FFNs. Matching each reference center median or lower decile at fixed normalized gradient is a diagnostic. No fit or model selection depends on it.",
+    "probe_code_sha256": "a3fc94ae2a457e29e05d36bf04a3b1e18674e96213a25a516b59420a3b6ff696",
+    "probe_sha256": "15f01c4fd571f3c6f44b8bdfd506d1abfa6c5c63bad90e063fb1fb5ec4444e38",
+    "width_reference": "split-width-ada-20261226",
+    "follow_up": {
+      "reason": "Learning-rate question after the first two primary fits. Paired supplementary batch after all three primary fits completed, pre-specified before observing supplementary fits.",
+      "job": "count112h",
+      "rate": 0.008,
+      "movement_penalty": 0.015625,
+      "additional_fits": 3,
+      "comparison": "Only the Atom rate changes versus count112, using the same three seeds and data order. Check whether both mean CEs improve. No change to the primary comparison or threshold.",
+      "first_update": "CPU only. Original and half rate at fixed lambda plus half rate at doubled lambda to hold eta times lambda constant. Measure FFN-only gain on the next disjoint batch and change RMS at fixed inputs."
+    },
+    "first_sha256": "08e003490fe5d40fcc30ab49dffc31dc409069d766eadd7422ba32c5f614172e",
+    "measurements_sha256": "f0e3a37bc80eb2691a033cc55dfa32cdf0a95501e4b30dce5d2f1d383abdc8ae",
+    "archives_sha256": {
+      "count112.tar.gz": "2cb95bd168cbdcca2c6cdf1067ffc1053c78ed69ab4ceb4e08f3d28c0371cb5d",
+      "count112results.tar.gz": "c993f963cc9413a3397d817024f7c7f9040a3fb465af972f6d3fe8585d226c8f",
+      "count112.sh": "eb57ddb2028e1a4e1215ded240419bd194beaca3b601898efd9e05a03ad5042c",
+      "half/count112h.tar.gz": "8ca4a510bd766440496487c48d771108ea1bbf88786eec0f95406e5adf2557f3",
+      "half/count112hresults.tar.gz": "7907f207b0de7100b7a2810be13ee1d83b6f18c34989401c6d34b312d6e6ee70",
+      "half/count112h.sh": "b66b1f79595119174700c2d793bd342989f4c2839518e127c9660118ebad954b"
+    }
+  },
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/count112-20261226"
+  }
+}
