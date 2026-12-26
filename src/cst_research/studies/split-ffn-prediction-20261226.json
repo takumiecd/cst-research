@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "id": "split-ffn-prediction-20261226",
+  "title": "Forecasting balanced FFN center retention and output change from smaller Atom budgets",
+  "status": "COMPLETED",
+  "status_note": "All first-step forecasts and historical cross-checks scored. Fixed-setting motion errors were 0.50% and 4.52% at 21D and 84D. The Q/K retention criterion overpredicted FFN quality. No new trajectory training.",
+  "runner_entrypoint": "scripts/split_ffn_prediction.py",
+  "protocol_source_path": "docs/split-ffn-prediction-20261226.md",
+  "protocol": {
+    "base_research_commit": "4bac8a300a27a7a11c57fe729f3a398605d0bd7f",
+    "parent": "split-ffn-112d-20261226",
+    "width": 256,
+    "training_steps": 7680,
+    "probe_steps": 1,
+    "old_seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "new_seeds": [
+      846013,
+      846014,
+      846015
+    ],
+    "train_sha256": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+    "runtime": {
+      "runner": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "torchcst": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "protocol": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2"
+    },
+    "source_hashes": {
+      "scripts/split_ffn_prediction.py": "1888b8ee926b552b90f4803266ae442d369d7346ff3a307a0c83d29a8e5ecb2c",
+      "scripts/split_ffn_prediction_probe.py": "e6d55868fc34b5f73814006bb097098f6e078b8d1f380d5378bd3172dd7e04e7",
+      "scripts/split_ffn_count_probe.py": "99dbae4dec6016e57276ec48bff24953de84aefe80a47ba9987f1c417dea845b",
+      "scripts/split_ffn_count.py": "bb5432b19861f07801b153738445c4b6a827f9821d7ef3e7459858bfdfa42175",
+      "scripts/split_ffn_init.py": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "scripts/split_ffn_fixed.py": "caf2ea3c5219b9fcc5d6fd7bd039f38add9a96cc6ee98c569839216440bf1e58",
+      "scripts/split_ffn_initial_transfer.py": "a3fc94ae2a457e29e05d36bf04a3b1e18674e96213a25a516b59420a3b6ff696",
+      "scripts/split_ffn_motion_target.py": "963c6352f840bfcb41a2bb2f6278bd1ec97d8efc8b699382e80c7741f80f7313",
+      "scripts/split_ffn_backtest.py": "e12ab7681e7dc7872f8f2210c9952940e75a1642b16f9666c4cc90a753d6f065",
+      "scripts/split_ffn_prediction_scaling.py": "b2d4b9233e6a8d9bf753f57e47f568d8f55a72e8717abadb63944fef090047e0"
+    },
+    "inputs": {
+      "docs/split-ffn-lambda-20261226-measures.csv": "7b095ff788e4acfa15c5df0d05ac04a580aeb21b4d883294305260f224725ec7",
+      "docs/split-ffn-count-20261226-measures.csv": "58d610aef793d26f2f46879becd510dc502efa6a5ffee0f757a38cd38c91c5ad",
+      "docs/split-ffn-112d-20261226-measures.csv": "f0e3a37bc80eb2691a033cc55dfa32cdf0a95501e4b30dce5d2f1d383abdc8ae",
+      "docs/split-ffn-112d-20261226-gradients.csv": "15f01c4fd571f3c6f44b8bdfd506d1abfa6c5c63bad90e063fb1fb5ec4444e38",
+      "docs/split-ffn-112d-20261226-first.csv": "08e003490fe5d40fcc30ab49dffc31dc409069d766eadd7422ba32c5f614172e",
+      "docs/split-ffn-amplitude-20261226-measures.csv": "46405eac9ee57e2956fa78d2621e989588b154cce662d16595273e942b9ff5f9",
+      "docs/split-ffn-start-scale-20261226-initial.csv": "308fd61dd94750bbcf12915bfe95ede196d92f6de1d8340d3ba96c55fd3150b1",
+      "docs/split-ffn-fan7-20261226-measures.csv": "c3400750f4e63f8be969a119ee3380e13a917e9210ce778f6a2f3e3984f38145",
+      "docs/split-ffn-fan7-20261226-initial.csv": "3ba6b7ddecc53983489ae96a526348af6505174dcdec92dbd2a1065c229fc781",
+      "docs/split-width-ada-20261226-grid.csv": "6d480a1c1a0c03d6782a2d8568ab86d2f2db8cbbf00877e6c9113adcf253704d"
+    },
+    "plan_sha256": "b7608619b32557ff8a64dfe28138a2d0abe9e261e09b8d3f51636d2af6126ab6",
+    "calibration": "Use 7D median normalized center gradients and 7D first-change per unit rate by eta*lambda from balanced runs. Fit the single squared-motion mixture weight with 28D at 0.016, 1/64. No quality scores fitted.",
+    "comparison": "Score all 6 saved forecasts (21D and 84D at three settings, 3 fresh seeds each), equally weighted by condition. Absolute error in median and lower-decile coefficient, MAPE on three-seed mean output change vs square root and linear baselines. Historical checks are retrospective. Compare the stricter V reference median screen against +0.02 mean Dense gap on both validation slices.",
+    "data": "Frozen predictions before the new CPU probes. Only first training batch from WikiText-103 raw v1, 24 by 64. No new validation or test data. Historical validation used to form hypotheses.",
+    "runtime_boundary": "Existing CPU model, balanced Split Fourier and public CSTAdam, only FFN gradients enabled for the single update. No runtime or kernel changes.",
+    "timing": "No GPU job or performance benchmark. Timing, hardware and memory for historical fits remain in their source studies.",
+    "probe_note": "First invocation stopped at the second optimizer binding before writing observations. Restarted with independently rebuilt identical parameters for each optimizer. No forecasts or conditions changed.",
+    "fixed_plan_sha256": "b8afaf9966c6f2e92a7ba6536d57629846801e306655f4518af34b38e41b0d7f",
+    "fixed_check": "Primary follow-up after the rate clarification. Keep original 0.001 * min(1, 256/D), lambda=1. Use 7D normalized-gradient medians from separate seed 846016 for each role at each width. Compare the weaker D=128 7D Q/K median retention benchmark and the prior V benchmark against both +0.02 gaps on 72 historical grid points. Neither benchmark is a guaranteed threshold. Also check the two extra D=256 CPU predictions at the original fixed setting on the same first-step seeds. The earlier six forecasts remain a separate sensitivity analysis.",
+    "dense_target_mult": 1380,
+    "budget_mult": 204,
+    "budget_prediction": 0.021545143337698237,
+    "dense_target_note": "Diagnostic added after the fixed 21D and 84D forecasts. Match the trial-mean RMS change of a Dense FFN-only Adam step. Inversion extrapolates past the number of distinct cells, so test the highest integer multiple under the Dense FFN scalar budget instead. No performance threshold is inferred.",
+    "results": {
+      "docs/split-ffn-prediction-20261226-plan.csv": "b7608619b32557ff8a64dfe28138a2d0abe9e261e09b8d3f51636d2af6126ab6",
+      "docs/split-ffn-prediction-20261226-cpu.csv": "1ee4fac51a2e34f04d1d9bda373fa51b60cacb2a455c4e48e9607ada053fa13d",
+      "docs/split-ffn-prediction-20261226-rms.csv": "170bd0e77dad7868446e922c6f2821770236d533b7f7a29925c3b3e1500d8cbd",
+      "docs/split-ffn-prediction-20261226-retention.csv": "1f3f42317424625af30beecb61b737dab0edb8a1f786f025d546aa87452ab1d8",
+      "docs/split-ffn-prediction-20261226-quality.csv": "299933baaedd4c2288151c1b51e4cd8e6ea274ccf90a410970c00922f1c39fac",
+      "docs/split-ffn-prediction-20261226-widths.csv": "89c9df2cf680407d8c88330895c6d4c1b6d890199fa5d32c9ec40f61bea035d1",
+      "docs/split-ffn-prediction-20261226-fixed.csv": "0da64f30c61f5c5fb8cefb74d67b6129948c89f79e9a8ab008e221b802e9c0b6",
+      "docs/split-ffn-prediction-20261226-fixed-plan.csv": "b8afaf9966c6f2e92a7ba6536d57629846801e306655f4518af34b38e41b0d7f",
+      "docs/split-ffn-prediction-20261226-grid.csv": "c37d545c7911bc2afcd76a8cc5724c75be8b4c6b865aa9ed67c7f9853723c351",
+      "docs/split-ffn-prediction-20261226-dense.csv": "ffbefd8077cc698c4dfe010f2da8d8ea3164fd6f374240be252eba3b4135fec1",
+      "docs/split-ffn-prediction-20261226-target.csv": "6b782d937401a347cf734f8aad8496d3c4a4788e3d179fb19565c215538faf8b",
+      "docs/split-ffn-prediction-20261226-scaling.csv": "a3aa1a69398764800a9d092f67c679b3cec1074c39e4a0f8e8777d08f0ad812d"
+    },
+    "scaling": "Post hoc width comparison. Frozen 7D training gradients on three seeds 846016-18. Per pair take the larger ceiling-derived count at the reference Q/K fraction and report its median over seeds. Show both logged rates and the counterfactual 0.001 at all widths without new training. No connectivity or quality requirement is encoded."
+  },
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/predict-20261226"
+  }
+}
