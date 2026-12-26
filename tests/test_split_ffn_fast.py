@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from scripts import split_ffn_budget as budget
 from scripts import split_ffn_fast as fast
+from scripts import split_ffn_fast_report as comparison
 from scripts import split_ffn_matrix as fits
 from scripts import split_ffn_matrix_report as report
 from scripts import split_width as width
@@ -127,6 +128,10 @@ class FastTest(unittest.TestCase):
                 "ordinary": f"{d}-{s}",
                 "ffn": f"{d}-{s}-{m}",
                 "initial": initial,
+                "ms": 2 if m else 1,
+                "setup_s": 1.5,
+                "allocated_mib": 80,
+                "reserved_mib": 96,
                 "checkpoint_sha256": f"{i:064x}",
                 **{
                     k: float(historic[k]) + (0.03 if k == "tail" else 0.01)
@@ -141,6 +146,18 @@ class FastTest(unittest.TestCase):
         ):
             root = Path(tmp)
             fast.audit(root, root, plan, RUNTIME, RUNNER)
+            rows = read(root / f"{fast.STUDY}-measures.csv")
+            summary = list(comparison.summary(rows))
+            self.assertEqual(len(summary), 12)
+            self.assertTrue(all(c["median_cost"] == 2.0 for c in summary))
+            self.assertTrue(all(c["vs_replay_tail"] == 0.0 for c in summary))
+            prior = [dict(r, ms=10 * float(r["ms"])) for r in rows[:21]]
+            values = list(comparison.compare_runtimes(rows, prior))
+            self.assertEqual(len(values), 21)
+            self.assertTrue(all(r["speedup"] == 10 for r in values))
+            prior[0]["ffn"] = "wrong"
+            with self.assertRaisesRegex(ValueError, "mismatched initialization"):
+                list(comparison.compare_runtimes(rows, prior))
             gaps = read(root / f"{fast.STUDY}-gaps.csv")
             self.assertEqual(len(gaps), 36)
             self.assertEqual(len(read(root / f"{fast.STUDY}-thresholds.csv")), 8)
