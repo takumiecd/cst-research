@@ -5,8 +5,8 @@
   "source_pull_request": "Local kernel/ffn-large-atoms-1226 study. No public pull request at registration.",
   "id": "split-ffn-fast-20261226",
   "title": "Replay the FFN count panel with a retained gridded weight",
-  "status": "RUNNING",
-  "status_note": "A separate 45-fit replay. All registered rows and metadata must pass the paired audit.",
+  "status": "COMPLETED",
+  "status_note": "Verified 45 retained-grid fits and 230 metadata files. All Dense histories matched. With 112D per projection each width met the +0.02 mean margin on both slices and 2 of 3 seed pairs did so individually. The 21 overlaps with the stopped spectral study are runtime comparisons only.",
   "runner_entrypoint": "scripts/split_ffn_fast.py",
   "protocol_source_path": "docs/split-ffn-fast-20261226.md",
   "evidence": {
@@ -453,5 +453,26 @@
     "adaptation": "All 45 configurations retrained from their original initializers under one pinned runtime after 21 reference runs. Reused validation and seeds. Never pool the earlier scores. Report matched differences against the 21 available spectral runs separately.",
     "legacy_launch": "520df74614847558a3093c8b7a0ca9ec00ff9fea48a1eb48a3c441e3854eaba2",
     "legacy_partial": "b8f4c59a6398b73d919cca984b47a33820d403a8f7012ac7f99adc252c6f731d"
+  },
+  "execution": {
+    "archives": {
+      "launch": "fd5fe0a52ecfdb1439b1003450321709ee781beabd83e073cc2fbb5efc057b1f",
+      "measurements": "342cd0d4778e5886e3141786ba8e2111cc3e059ff6ee0bb4c7ae71740edd1434"
+    },
+    "frozen_protocol_sha256": "dd28bfc4588396209e32a2421fa85d2cf891f7f240833130b026be0e35226fad",
+    "job": "fg26",
+    "files": {
+      "docs/split-ffn-fast-20261226-measures.csv": "c1f769796b834e1c0ac70c41867774a69e63e74cb7d22686a3ee7346c79c7e2b",
+      "docs/split-ffn-fast-20261226-gaps.csv": "5a4912f79ac32f6702b9de0208cc284cc08e3013faacea6cbec41d9f7eec82f7",
+      "docs/split-ffn-fast-20261226-summary.csv": "555eb6793951737b9fbee67a987ef5c02bc6fb9a1f604e4820d54e960e668e31",
+      "docs/split-ffn-fast-20261226-runtime.csv": "75ca3084b22dae4a065daceedfecc5e8b99a2169545384a828c946979e268311",
+      "docs/split-ffn-fast-20261226-thresholds.csv": "0b02dd503a6c94fe571a4441285fe216e17405489c65bbef9ec3ff05ca9e5036",
+      "docs/split-ffn-fast-20261226.md": "aa8288229ea9571b856f73b67dbe80211fc1e8d47f235ca3d036bad7d28e6820",
+      "docs/split-ffn-fast-20261226.ja.md": "77ad35ebcab788fd422b45114bb619089c0ff2b56ef54b21392c8048fcea9dec"
+    },
+    "environment": "RTX 6000 Ada 49140 MiB, driver 570.86.15, SM 8.9, PyTorch 2.9.1+cu128, Triton 3.5.1. CPU checks on PyTorch 2.13.0.",
+    "start_utc": "2026-12-26 09:02:15",
+    "finish_utc": "2026-12-26 10:15:23",
+    "matched_previous": "fb26 stopped after 21 fits. The new study trained all 45 from scratch on kg11."
   }
 }
