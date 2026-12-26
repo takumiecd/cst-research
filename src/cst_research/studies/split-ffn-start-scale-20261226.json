@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "split-ffn-start-scale-20261226",
+  "title": "Inferring FFN initialization amplitudes from smaller models and checking final Atom counts",
+  "status": "COMPLETED",
+  "status_note": "Post-hoc CPU analysis of existing count26 and width studies. New 28D / 7D frozen gradient check at D=256. No new fits or performance claims for asymmetric placements.",
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "runner_entrypoint": "scripts/split_ffn_centers.py",
+  "protocol_source_path": "docs/split-ffn-start-scale-20261226.md",
+  "protocol": {
+    "parent": "split-ffn-amplitude-20261226",
+    "base_research_commit": "c7fb79d7120d34abe6056df71c6edeba4b9a9d15",
+    "reference": "Single seed 846007, six Atom counts and four widths in split-width-ada-20261226. Compare FFN cross entropy within each width and validation slice. 7D on Q/K and V/O at D=128 supplies a separate hypothesis.",
+    "new_probe": "Use scripts.split_ffn_amplitude.measure with 28D and 7D at width 256, 8 frozen training batches per seed. Compare to same 846010 through 846012 orders in 32D / 4D. No held-out inputs used for this check.",
+    "late": "30 count26 CST checkpoints from steps=7680, seeds 846007 through 846009. Retain at least half the position coefficient on both centers or either center at a fixed second moment. Evaluate same-count controls in 14D, 28D and 56D. No new fit.",
+    "runtime_boundary": "Split Fourier on CPU with the original per-coordinate diagonal metric. CUDA disabled. Previous measurement references retain their individual optimizer settings.",
+    "timing": "CPU only. No new GPU training, time or memory comparison.",
+    "digests": {
+      "scripts/split_ffn_centers.py": "9e10b814e64a9ff01199cdabfb16b8c76c5418ed41e24ca55b3a17a7240ab34e",
+      "docs/split-ffn-start-scale-20261226-centers.csv": "0a9c0743119f270cedddae82625f04c33d7743a440f626c39aef0c43573a0abd",
+      "docs/split-ffn-start-scale-20261226-initial.csv": "308fd61dd94750bbcf12915bfe95ede196d92f6de1d8340d3ba96c55fd3150b1",
+      "docs/split-width-ada-20261226-grid.csv": "6d480a1c1a0c03d6782a2d8568ab86d2f2db8cbbf00877e6c9113adcf253704d",
+      "docs/split-ffn-count-20261226-measures.csv": "58d610aef793d26f2f46879becd510dc502efa6a5ffee0f757a38cd38c91c5ad",
+      "docs/split-ffn-amplitude-20261226-measures.csv": "46405eac9ee57e2956fa78d2621e989588b154cce662d16595273e942b9ff5f9",
+      "scripts/split_ffn_amplitude.py": "f42a2289653df40bccad0685f69fed48c6eac69e44fa3307726e309659eb49ee"
+    }
+  },
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/late-centers-20261226"
+  }
+}
