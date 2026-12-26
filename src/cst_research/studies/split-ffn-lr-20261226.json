@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "id": "split-ffn-lr-20261226",
+  "title": "Test first-update scaling in FFN training at 4096 Atoms",
+  "status": "COMPLETED",
+  "status_note": "Four matched training fits verified. First-batch Jacobian and FFN ablation checks are reported separately from validation CE. One training seed per condition, with three separate CPU probe seeds.",
+  "runner_entrypoint": "scripts/split_ffn_lr.py",
+  "protocol_source_path": "docs/split-ffn-lr-20261226.md",
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/ffn-lr-20261226"
+  },
+  "protocol": {
+    "parent": "split-4096-20261226",
+    "base_research_commit": "09d5e1f37d35369c96e37aa843c299310d0efc66",
+    "job": "flr26",
+    "seed": 846007,
+    "steps": 7680,
+    "atoms_per_table": 4096,
+    "plan": [
+      {
+        "width": 512,
+        "rule": "paired"
+      },
+      {
+        "width": 512,
+        "rule": "eta_only"
+      },
+      {
+        "width": 1024,
+        "rule": "paired"
+      },
+      {
+        "width": 1024,
+        "rule": "eta_only"
+      }
+    ],
+    "source_hashes": {
+      "scripts/run_split.py": "5e40516cafdbc80e2542eb06d48661cbb936c162a38f638cbf620692097332ed",
+      "scripts/split_models.py": "db1b2ff6cb1ba52f285912227265bedd5892b17c456e02537d41b91b09b7ee59",
+      "scripts/split_width.py": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+      "scripts/split_ffn_init.py": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "scripts/split_ffn_lr.py": "f30d842625672554881394673366fa5a13204fef3871962114f4f0a7356d2871",
+      "src/cst_research/studies/split-screen-20261225.json": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "src/cst_research/studies/split-width-ada-20261226.json": "c6c30a3fcf7878520fa9e30d46ee93cc01f591988fe5d635335783777653bed2",
+      "docs/split-4096-20261226-measures.csv": "ce78ed4be08f401447396bda0c2f3a934ede903c9f5903e49a0d0ebb8ae8c3a7",
+      "docs/split-4096-20261226-reference.csv": "0ec50b12047499db1801d5dce2c6eb8b7766c15fc677ce0506ba4949ee8a6811"
+    },
+    "original": {
+      "original": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "auto": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "explicit": "014c24290b7e7e6360b7a9770dd44555adbb2047f07c8a56687123ece838d252"
+    },
+    "launcher": "08024f7db3e1312f6113c11a37e6e37d9514f7d9afe73941e93a179e5110dd3e",
+    "historical": {
+      "a4096-ablation.csv": "11d705c7547b65676f8c36aad3f40f4a4338269407ea4fb5aa153b08c438b9e2",
+      "ffn-scale-detail.csv": "907b2ab52c111db7ee2ce96263f971836fa8d9f488bb17d7ba5d2685992b832a",
+      "ffn-scale-check.py": "a1eb269e06263cd8c358957befb117649e54caadb05acde0decee5e26732ef9c"
+    },
+    "data": "WikiText-103 raw v1. Same train and two disjoint validation arrays as parent, no test. Exploratory reuse of validation.",
+    "train_sha256": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+    "validation_sha256": "075d8d73a71e4f906da9da68236481ca13973328405c014ab7a06649093faa48",
+    "tail_sha256": "dde90b26183bb9942bab66e7790a14483a9a4071058fcf41539770675dad2242",
+    "runtime_boundary": "Unchanged FP32 explicit spectral training source. Private adapter splits the six FFN Atom tables and ordinary parameters in CSTAdam. First transport on, second off, no decay.",
+    "rates": "s=D/256. Hold ordinary rate at 0.001/s. For Atom tables multiply that rate by s^1.5. Paired divides lambda=1 by the same multiplier. Rate-only keeps lambda=1. D=256 is unchanged.",
+    "comparison": "Against same seed historical FFN and Dense at each width. Test paired vs original and vs rate-only separately. Require lower final CE in BOTH prefix and disjoint validation tail for a win. Dense margin +0.02 on both. No selection or early stopping. Compare prefix after FFN reset or removal, with restoration. Exploratory one-seed study.",
+    "timing": "Synchronized sampling through updates after 10 warmup steps, excludes evaluation. Allocator peaks include setup and in-training validation, before reload. Historical costs remain separate.",
+    "archives": {
+      "launch": "8d039d6b65e0fc1573bac7f13e3766b3b3847a603bb1892dd5e855bc30b025d2",
+      "measurements": "c773c94b4f727f64081e5551debbd1b6bf0a349e7564a302e5a3aa2ef7addd0d",
+      "parent_ablation": "ed18ff9fef30a79da600e1ff9e9660eb9603c18b76285aed39d741d01ec8a7ac"
+    },
+    "analysis_hashes": {
+      "docs/split-ffn-lr-20261226-measures.csv": "51487c2b84f6b7ce1eb098ef22ab544bb9f0149b566037e0003a8979fdac0b31",
+      "scripts/split_ffn_lr_probe.py": "61c8d5873cc98134641b8477b073c2a645885748c926415bb85b8e2cb1e7a10f",
+      "docs/split-ffn-lr-20261226-probe.csv": "739f86ce2ceb157a9f5c5d772bf2ca81f3dcf127e65070605cb16747419fb65f",
+      "docs/split-ffn-lr-20261226-jacobian.csv": "1b86f940a1975bb0a0b9fe191c28bc8c8ca3e1f5b756bb42b4e6df425332d1ac",
+      "scripts/split_ffn_lr_report.py": "8a084567fd53748e8c1582aa4d0e8e4383ac95c04cbe64f495258581294b9498",
+      "docs/split-ffn-lr-20261226-controls.csv": "90f295e479be449702c1753aa1f5e3cda556a2c9abc436ed5e2cf017d72e21e3"
+    },
+    "probe": {
+      "seeds": [
+        846024,
+        846025,
+        846026
+      ],
+      "widths": [
+        256,
+        384,
+        512,
+        768,
+        1024
+      ],
+      "base_atoms": 4096,
+      "extra": [
+        [
+          512,
+          2048
+        ],
+        [
+          512,
+          8192
+        ],
+        [
+          1024,
+          8192
+        ]
+      ],
+      "plan_sha256": "4f50008b576de00f333d680ead807c5e9851794d83408af6ba1f248eaed84965",
+      "initial_probe_sha256": "6004fae5c2c71bea5a76756bed0b34ba0756a174a77c1807a13a3c9b5b9aff3c",
+      "description": "CPU first-step diagnostic specified during GPU execution before evaluation of those new probe seeds. Fixed FFN inputs. The response is measured on the first training batch. Next-batch losses use another disjoint training window. FP64 Jacobian products were added after the finite first-step measurements. These are additional checks, not training criteria."
+    },
+    "environment": "RTX 6000 Ada 49140 MiB, driver 570.86.15, torch 2.9.1+cu128, Triton 3.5.1, torch CPU 2.13.0 for first-step analysis."
+  }
+}
