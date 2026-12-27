@@ -1,0 +1,294 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "d3a36fd5899214cae829ba0fc4308166f5f8414d",
+  "source_pull_request": "Independent kernel/ffn-grid-precision-1226 snapshot kp14.",
+  "id": "split-ffn-precision-20261226",
+  "title": "Paired FFN precision under the fixed 112D training recipe",
+  "status": "COMPLETED",
+  "status_note": "All 24 paired runs verified cleanly (125 metadata files). All four reduced-precision pairs (512/TF32, 512/BF16, 1024/TF32, 1024/BF16) passed both mean validation criteria (<= +0.005 vs FP32 CST and <= +0.02 vs full Dense on both prefix and tail). BF16 CST passed 3/3 seeds vs FP32 CST at both widths and ran 1.074x (D=512) and 1.087x (D=1024) faster end-to-end than full FP32 Dense with 132.4 MiB lower peak allocated memory at D=1024.",
+  "runner_entrypoint": "scripts/split_ffn_precision.py",
+  "protocol_source_path": "docs/split-ffn-precision-20261226.md",
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/ffn-precision-20261226"
+  },
+  "protocol": {
+    "original": {
+      "original": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "auto": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "explicit": "014c24290b7e7e6360b7a9770dd44555adbb2047f07c8a56687123ece838d252"
+    },
+    "data": "WikiText-103 raw v1. Same train and two disjoint validation arrays as parent, no test. Exploratory reuse of validation.",
+    "train_sha256": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+    "validation_sha256": "075d8d73a71e4f906da9da68236481ca13973328405c014ab7a06649093faa48",
+    "tail_sha256": "dde90b26183bb9942bab66e7790a14483a9a4071058fcf41539770675dad2242",
+    "timing": "Synchronized sampling through updates after 10 warmup steps, excludes evaluation. Allocator peaks include setup and in-training validation, before reload. Historical costs remain separate.",
+    "steps": 7680,
+    "seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "formula": {
+      "target_change": 0.13571109374364215,
+      "b": 0.7056169864999123,
+      "c": 0.017175278189466237,
+      "k0": 0.000125,
+      "width0": 256,
+      "mult0": 112
+    },
+    "template": "split-ffn-fast-20261226",
+    "job": "px26",
+    "plan": [
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "fp32",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "tf32",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "bf16",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "tf32",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "bf16",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "fp32",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "bf16",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "fp32",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "tf32",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "fp32",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "tf32",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "bf16",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "tf32",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "bf16",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "fp32",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.01117646503677093
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "fp32",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "tf32",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "bf16",
+        "mult": 112,
+        "eta": 0.007908435033574385,
+        "penalty": 0.00790295421719508
+      }
+    ],
+    "margins": {
+      "dense": 0.02,
+      "fp32": 0.005
+    },
+    "runtime": "c6a97ce41c93773a4a192fd3972a407a49c0413d278b163029874d13acb6903f",
+    "runners": {
+      "dense": "eb9368da29ca29336611e2e33f1130ba0d3e2a09594a78c1c367649d48bd3723",
+      "fp32": "eb9368da29ca29336611e2e33f1130ba0d3e2a09594a78c1c367649d48bd3723",
+      "tf32": "b0eed8473598d3fd8e726fedfc11a258ee0c23596992dbd80309ad3483c540a7",
+      "bf16": "3965f2780ae27a97dfcd60dab3aef461919b7119833c57f720c8341f7ff97161"
+    },
+    "kernel": {
+      "job": "kp14",
+      "revision": "d3a36fd5899214cae829ba0fc4308166f5f8414d",
+      "sha256": "455b61ec02e03b292b0e0bd5e46ac2cde7edd1f44dd1afc44d8240f8385c1f80"
+    },
+    "launcher": "3b4d46121428fa9ad6adcfa1847744be214ce30af496ea9fbf760f0465655a37",
+    "prior": "px26check",
+    "source_hashes": {
+      "scripts/run_split.py": "5e40516cafdbc80e2542eb06d48661cbb936c162a38f638cbf620692097332ed",
+      "scripts/split_models.py": "db1b2ff6cb1ba52f285912227265bedd5892b17c456e02537d41b91b09b7ee59",
+      "scripts/split_width.py": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+      "scripts/split_ffn_init.py": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "scripts/split_ffn_lr.py": "f30d842625672554881394673366fa5a13204fef3871962114f4f0a7356d2871",
+      "scripts/split_ffn_matrix.py": "be74890dda47ff2bbe4d894e48efd845579b643251f0d46f8bfdbeb74ad6b8ea",
+      "src/cst_research/studies/split-screen-20261225.json": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "src/cst_research/studies/split-width-ada-20261226.json": "c6c30a3fcf7878520fa9e30d46ee93cc01f591988fe5d635335783777653bed2",
+      "scripts/split_ffn_fast.py": "b162c48ed56846d4b08d8e5d7cb67be7ae721f6bedda22e773cc7ac19eff3c40",
+      "scripts/split_ffn_precision.py": "96db1277ffa2c2ec43ab28e20b3edb7812200f07e4aa6e9aa66e031109ad7edd"
+    },
+    "analysis_hashes": {
+      "scripts/split_ffn_matrix_report.py": "427d6bd2b31abb28ae2c638553c20011fe76ee9bee27a11d06f4b34925ac2e00",
+      "scripts/split_4096_report.py": "549820e706b309c30a827567ea7a453816a4d69ee02c75b3bff6fcd0f28797eb",
+      "scripts/split_4096.py": "06bc5d59efb2de7acf2f4c2ffde605f9f1fc30956389b2ebb410ef9e337c8b85",
+      "scripts/split_ffn_count.py": "bb5432b19861f07801b153738445c4b6a827f9821d7ef3e7459858bfdfa42175",
+      "scripts/split_ffn_prediction.py": "1888b8ee926b552b90f4803266ae442d369d7346ff3a307a0c83d29a8e5ecb2c"
+    },
+    "base_research_commit": "7c3058cea798f72b4e96ff85baa3cdc68ca7fbd9",
+    "runtime_boundary": "No autocast. Global TF32 off. Fixed retained NUFFT weights for the six CST FFN projections only. Their GEMMs use the requested precision, BF16 also stores BF16 weights. FP32 gradients, synthesis, adjoint, all other operators and optimizer states. First moment transport only, no decay.",
+    "comparison": "24 new fits only. Three seeds at D=512,1024. Rotate all four arms. Match batch order and ordinary initial parameters. Additionally match initial FFN parameters within CST. Compare TF32 and BF16 to FP32 CST and each CST to same-job Dense independently by width. After 7680 updates take each slice's arithmetic mean of three paired candidate minus reference CE differences in nats per byte. Both means must be <= +0.005 vs FP32 CST or <= +0.02 vs Dense for that reference's decision. Report each seed's gaps and joint pass, each paired reference/candidate ms per complete step and its three-seed median. No row selection, pooling, or early stopping. Disclose missing rows and withhold incomplete comparisons. Exploratory validation reuse without test evaluation or population claims."
+  },
+  "execution": {
+    "archives": {
+      "launch": "1013acbcc3ef97eac94df5b336beac1bad5d715f051470c158344f9b45e1dc17",
+      "measurements": "72cdc54ed37b5cc07ea025da6aa8cddd8bbe2c94484ecdc4afbcf19694ba8ee1"
+    },
+    "job": "px26",
+    "files": {
+      "docs/split-ffn-precision-20261226-measures.csv": "9c0bfd56feab361255b981e453b08755969019d369ab214db58b5d6575648a4f",
+      "docs/split-ffn-precision-20261226-pairs.csv": "c2ec36003aab1724c92bd8478e780e7fdb2df5f8b98c0d11e6a76bffeb2301b5",
+      "docs/split-ffn-precision-20261226-summary.csv": "1b486065e47ab1a7875134d0662cd55eca23b4c409ea65dcf4c659e230747153",
+      "docs/split-ffn-precision-20261226.md": "1fcc586cb9bad6c0476f38f5a8e98bea834d742c7bdf1309f2bb74a25c4c6e7c",
+      "docs/split-ffn-precision-20261226.ja.md": "d000866b2962f4563e6889281b3f7695618339a9bfa3bcc29e271821e645e454"
+    },
+    "environment": "RTX 6000 Ada 49140 MiB, driver 570.86.15, SM 8.9, PyTorch 2.9.1+cu128, Triton 3.5.1."
+  }
+}
