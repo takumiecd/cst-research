@@ -1,6 +1,7 @@
 """Tests for the fixed-input updates, trajectory diagnostics and archived rows."""
 
 import hashlib
+import json
 import unittest
 
 from scripts import split_ffn_dynamics as dyn
@@ -133,6 +134,16 @@ class EndpointTest(unittest.TestCase):
         for group in ("source_hashes", "historical", "analysis_hashes"):
             for p, h in s[group].items():
                 self.assertEqual(fit.digest(width.REPO / p), h, p)
+        record = json.loads(reg.read_text())
+        if record["status"] == "STOPPED":
+            # ef26 was stopped before launch. A repeat has its own digests.
+            self.assertEqual(s["job"], "ef26")
+            self.assertNotIn("execution", record)
+            self.assertEqual(len(s["plan"]), 45)
+            for table in ("pairs", "trace", "summary"):
+                name = f"{fast.STUDY}-{table}.csv"
+                self.assertFalse((width.REPO / "docs" / name).exists())
+            return
         endpoints = audit.table(fast.STUDY, "pairs")
         traces = audit.table(fast.STUDY, "trace")
         diagnostics.verify_tables(s, endpoints, traces)
