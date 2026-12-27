@@ -1,0 +1,484 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "6ee2858e460a61999913146c0bae96c5e0edb0a2",
+  "source_pull_request": "Local kernel/ffn-large-atoms-1226 study. No public pull request at registration.",
+  "id": "split-ffn-balanced-grid-20261226",
+  "title": "Complete the same FFN count grid at three widths",
+  "status": "COMPLETED",
+  "status_note": "All 45 new fits audited with 45 parent (fg26) and 42 refinement (fh26) fits (132 total). First 0.02 mean-gap pass is 112D at D=256, 100D at D=512, and 100D at D=1024, with a non-monotone reversal at D=256 128D.",
+  "runner_entrypoint": "scripts/split_ffn_panel.py",
+  "protocol_source_path": "docs/split-ffn-balanced-grid-20261226.md",
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/ffn-balanced-grid-20261226"
+  },
+  "protocol": {
+    "original": {
+      "original": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "auto": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "explicit": "014c24290b7e7e6360b7a9770dd44555adbb2047f07c8a56687123ece838d252"
+    },
+    "data": "WikiText-103 raw v1. Same train and two disjoint validation arrays as parent, no test. Exploratory reuse of validation.",
+    "train_sha256": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+    "validation_sha256": "075d8d73a71e4f906da9da68236481ca13973328405c014ab7a06649093faa48",
+    "tail_sha256": "dde90b26183bb9942bab66e7790a14483a9a4071058fcf41539770675dad2242",
+    "timing": "Synchronized sampling through updates after 10 warmup steps, excludes evaluation. Allocator peaks include setup and in-training validation, before reload. Historical costs remain separate.",
+    "steps": 7680,
+    "seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "formula": {
+      "target_change": 0.13571109374364215,
+      "b": 0.7056169864999123,
+      "c": 0.017175278189466237,
+      "k0": 0.000125,
+      "width0": 256,
+      "mult0": 112
+    },
+    "historical": {
+      "docs/split-ffn-factorial-20261226-measures.csv": "c0ac825c534e387aeec388262488c3919cf22ea9edffd419cb23308d3594493a",
+      "docs/split-ffn-factorial-20261226-contrasts.csv": "3aade2638a8af2b9027c2ba7a8062e9bee7ca9664bc0abb9bd232b8fe78c8946",
+      "docs/split-4096-20261226-reference.csv": "0ec50b12047499db1801d5dce2c6eb8b7766c15fc677ce0506ba4949ee8a6811",
+      "docs/split-4096-20261226-measures.csv": "ce78ed4be08f401447396bda0c2f3a934ede903c9f5903e49a0d0ebb8ae8c3a7",
+      "docs/split-ffn-lr-20261226-measures.csv": "51487c2b84f6b7ce1eb098ef22ab544bb9f0149b566037e0003a8979fdac0b31",
+      "docs/split-ffn-lr-20261226-controls.csv": "90f295e479be449702c1753aa1f5e3cda556a2c9abc436ed5e2cf017d72e21e3",
+      "docs/split-ffn-transfer-20261226-grid.csv": "2caf59150151fd17b76dfb6029606ccbb416f7f00effaa3fc67fed3e7b87f398",
+      "docs/split-ffn-transfer-20261226-holdout.csv": "6c6e58141c4bfe68331028b8a0de369b04d2a04a0ebb229e76f8cccd823210a5",
+      "scripts/split_ffn_budget.py": "5c27ff2dd358a3efca52af156b78b07050c4ae5935ebf7bcfdde2a25f667ebdf",
+      "scripts/split_ffn_transfer.py": "907038f926398f781a80a0e674ceb8a05c95d57d98d52ffefcd411bb7477b9b2",
+      "scripts/split_ffn_grid_probe.py": "32b10d786dabfdc49a68a49ebd783dc37f14a557a89559a13efca562c807bb1f",
+      "docs/split-ffn-fast-20261226-measures.csv": "c1f769796b834e1c0ac70c41867774a69e63e74cb7d22686a3ee7346c79c7e2b",
+      "src/cst_research/studies/split-ffn-fast-20261226.json": "0181cd7b54670de616830beb819ad7c1f485faff3072aa64f230000e6f9855c2",
+      "src/cst_research/studies/split-ffn-refine-20261226.json": "5627a3e77e12fda1c2af83f7911e56c0b5243fd9f8623497fe678955c95636c3",
+      "docs/split-ffn-refine-20261226-measures.csv": "0cfee11b5e5993cb7e1d53df2354e18cf964d0cb36a3c1845ad63deb9ed57e0e"
+    },
+    "runtime": "f66a042598eba1c7101e1ff5eaca7832ccef1e5966c30fec8695de92bcf2341a",
+    "runner": "eb9368da29ca29336611e2e33f1130ba0d3e2a09594a78c1c367649d48bd3723",
+    "kernel": {
+      "job": "kg11",
+      "sha256": "295a09f830219a036486c360730122ce4f492e9c122071eaed37741284857db8",
+      "revision": "6ee2858e460a61999913146c0bae96c5e0edb0a2",
+      "precision": "FP32, TF32 off"
+    },
+    "runtime_boundary": "Retained FP32 NUFFT approximation to the Split Fourier weight, selected explicitly. The other active configuration is unchanged. First-moment transport only. No decay.",
+    "analysis_hashes": {
+      "scripts/split_ffn_matrix_report.py": "427d6bd2b31abb28ae2c638553c20011fe76ee9bee27a11d06f4b34925ac2e00",
+      "scripts/split_ffn_brackets.py": "72810126cef7da44dc07283146d944fef1bf8cc4b065cd775fb39430e3798e48",
+      "scripts/split_4096_report.py": "549820e706b309c30a827567ea7a453816a4d69ee02c75b3bff6fcd0f28797eb",
+      "scripts/split_ffn_fast.py": "b162c48ed56846d4b08d8e5d7cb67be7ae721f6bedda22e773cc7ac19eff3c40",
+      "scripts/split_ffn_budget.py": "5c27ff2dd358a3efca52af156b78b07050c4ae5935ebf7bcfdde2a25f667ebdf",
+      "scripts/split_ffn_transfer.py": "907038f926398f781a80a0e674ceb8a05c95d57d98d52ffefcd411bb7477b9b2",
+      "scripts/split_ffn_grid_probe.py": "32b10d786dabfdc49a68a49ebd783dc37f14a557a89559a13efca562c807bb1f",
+      "scripts/split_ffn_fast_report.py": "6e8e1d36dd6ec03b3620c1fb6708c13593a6cf9a41dc892dd842f4db6e6799d1",
+      "docs/split-ffn-budget-20261226-partial-measures.csv": "b633b7a26ac6be64e82eea30b110bd2b5aab2e20c34cefdccef887aa2067e4a1",
+      "scripts/split_ffn_threshold.py": "5c376db3ce988a5f38b34a3323248798cf048083650c070a3dd3465051b8d105",
+      "scripts/split_ffn_refine.py": "2da08dc7ed11ccc475bbb8d4d6bdcce9b4902dbaebccf9a16c71ed84ebd14160",
+      "scripts/split_ffn_range.py": "83194d3e4eea704c84312772f93cf8a4ce0c9db7b81a081bc9f201da3e249b20"
+    },
+    "source_hashes": {
+      "scripts/run_split.py": "5e40516cafdbc80e2542eb06d48661cbb936c162a38f638cbf620692097332ed",
+      "scripts/split_models.py": "db1b2ff6cb1ba52f285912227265bedd5892b17c456e02537d41b91b09b7ee59",
+      "scripts/split_width.py": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+      "scripts/split_ffn_init.py": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "scripts/split_ffn_lr.py": "f30d842625672554881394673366fa5a13204fef3871962114f4f0a7356d2871",
+      "scripts/split_ffn_matrix.py": "be74890dda47ff2bbe4d894e48efd845579b643251f0d46f8bfdbeb74ad6b8ea",
+      "src/cst_research/studies/split-screen-20261225.json": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "src/cst_research/studies/split-width-ada-20261226.json": "c6c30a3fcf7878520fa9e30d46ee93cc01f591988fe5d635335783777653bed2",
+      "scripts/split_ffn_fast.py": "b162c48ed56846d4b08d8e5d7cb67be7ae721f6bedda22e773cc7ac19eff3c40",
+      "scripts/split_ffn_panel.py": "435804bd322596d16d7310e220884a6a5b4d6b36bc9d5c5635676cef277642db"
+    },
+    "second_parent": "split-ffn-refine-20261226",
+    "parent": "split-ffn-fast-20261226",
+    "parent_measures_sha256": "c1f769796b834e1c0ac70c41867774a69e63e74cb7d22686a3ee7346c79c7e2b",
+    "job": "fj26",
+    "plan": [
+      {
+        "width": 256,
+        "seed": 846007,
+        "rule": "64D",
+        "mult": 64,
+        "eta": 0.012627187713295018,
+        "penalty": 0.007483148298557264
+      },
+      {
+        "width": 256,
+        "seed": 846007,
+        "rule": "128D",
+        "mult": 128,
+        "eta": 0.007038953999748488,
+        "penalty": 0.018984442995505727
+      },
+      {
+        "width": 256,
+        "seed": 846007,
+        "rule": "160D",
+        "mult": 160,
+        "eta": 0.005773185004184925,
+        "penalty": 0.025878882464098762
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "64D",
+        "mult": 64,
+        "eta": 0.012627187713295018,
+        "penalty": 0.0052913849065344175
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "72D",
+        "mult": 72,
+        "eta": 0.011476196848569733,
+        "penalty": 0.00617524600042586
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "80D",
+        "mult": 80,
+        "eta": 0.010521468402570238,
+        "penalty": 0.007099939402484073
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "128D",
+        "mult": 128,
+        "eta": 0.007038953999748488,
+        "penalty": 0.013424028379171553
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "160D",
+        "mult": 160,
+        "eta": 0.005773185004184925,
+        "penalty": 0.018299133279893867
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "64D",
+        "mult": 64,
+        "eta": 0.012627187713295018,
+        "penalty": 0.003741574149278632
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "72D",
+        "mult": 72,
+        "eta": 0.011476196848569733,
+        "penalty": 0.0043665583223962325
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "80D",
+        "mult": 80,
+        "eta": 0.010521468402570238,
+        "penalty": 0.005020415297510053
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "90D",
+        "mult": 90,
+        "eta": 0.009533854822185899,
+        "penalty": 0.005876567464838333
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "100D",
+        "mult": 100,
+        "eta": 0.008718176691299644,
+        "penalty": 0.006774002294152628
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "128D",
+        "mult": 128,
+        "eta": 0.007038953999748488,
+        "penalty": 0.009492221497752864
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "160D",
+        "mult": 160,
+        "eta": 0.005773185004184925,
+        "penalty": 0.012939441232049381
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "72D",
+        "mult": 72,
+        "eta": 0.011476196848569733,
+        "penalty": 0.00617524600042586
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "80D",
+        "mult": 80,
+        "eta": 0.010521468402570238,
+        "penalty": 0.007099939402484073
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "128D",
+        "mult": 128,
+        "eta": 0.007038953999748488,
+        "penalty": 0.013424028379171553
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "160D",
+        "mult": 160,
+        "eta": 0.005773185004184925,
+        "penalty": 0.018299133279893867
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "64D",
+        "mult": 64,
+        "eta": 0.012627187713295018,
+        "penalty": 0.0052913849065344175
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "72D",
+        "mult": 72,
+        "eta": 0.011476196848569733,
+        "penalty": 0.0043665583223962325
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "80D",
+        "mult": 80,
+        "eta": 0.010521468402570238,
+        "penalty": 0.005020415297510053
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "90D",
+        "mult": 90,
+        "eta": 0.009533854822185899,
+        "penalty": 0.005876567464838333
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "100D",
+        "mult": 100,
+        "eta": 0.008718176691299644,
+        "penalty": 0.006774002294152628
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "128D",
+        "mult": 128,
+        "eta": 0.007038953999748488,
+        "penalty": 0.009492221497752864
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "160D",
+        "mult": 160,
+        "eta": 0.005773185004184925,
+        "penalty": 0.012939441232049381
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "64D",
+        "mult": 64,
+        "eta": 0.012627187713295018,
+        "penalty": 0.003741574149278632
+      },
+      {
+        "width": 256,
+        "seed": 846008,
+        "rule": "128D",
+        "mult": 128,
+        "eta": 0.007038953999748488,
+        "penalty": 0.018984442995505727
+      },
+      {
+        "width": 256,
+        "seed": 846008,
+        "rule": "160D",
+        "mult": 160,
+        "eta": 0.005773185004184925,
+        "penalty": 0.025878882464098762
+      },
+      {
+        "width": 256,
+        "seed": 846008,
+        "rule": "64D",
+        "mult": 64,
+        "eta": 0.012627187713295018,
+        "penalty": 0.007483148298557264
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "80D",
+        "mult": 80,
+        "eta": 0.010521468402570238,
+        "penalty": 0.005020415297510053
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "90D",
+        "mult": 90,
+        "eta": 0.009533854822185899,
+        "penalty": 0.005876567464838333
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "100D",
+        "mult": 100,
+        "eta": 0.008718176691299644,
+        "penalty": 0.006774002294152628
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "128D",
+        "mult": 128,
+        "eta": 0.007038953999748488,
+        "penalty": 0.009492221497752864
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "160D",
+        "mult": 160,
+        "eta": 0.005773185004184925,
+        "penalty": 0.012939441232049381
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "64D",
+        "mult": 64,
+        "eta": 0.012627187713295018,
+        "penalty": 0.003741574149278632
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "72D",
+        "mult": 72,
+        "eta": 0.011476196848569733,
+        "penalty": 0.0043665583223962325
+      },
+      {
+        "width": 256,
+        "seed": 846009,
+        "rule": "160D",
+        "mult": 160,
+        "eta": 0.005773185004184925,
+        "penalty": 0.025878882464098762
+      },
+      {
+        "width": 256,
+        "seed": 846009,
+        "rule": "64D",
+        "mult": 64,
+        "eta": 0.012627187713295018,
+        "penalty": 0.007483148298557264
+      },
+      {
+        "width": 256,
+        "seed": 846009,
+        "rule": "128D",
+        "mult": 128,
+        "eta": 0.007038953999748488,
+        "penalty": 0.018984442995505727
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "80D",
+        "mult": 80,
+        "eta": 0.010521468402570238,
+        "penalty": 0.007099939402484073
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "128D",
+        "mult": 128,
+        "eta": 0.007038953999748488,
+        "penalty": 0.013424028379171553
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "160D",
+        "mult": 160,
+        "eta": 0.005773185004184925,
+        "penalty": 0.018299133279893867
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "64D",
+        "mult": 64,
+        "eta": 0.012627187713295018,
+        "penalty": 0.0052913849065344175
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "72D",
+        "mult": 72,
+        "eta": 0.011476196848569733,
+        "penalty": 0.00617524600042586
+      }
+    ],
+    "comparison": "Exploratory extension of the retained-grid FFN trials. Fixed after observing the partial parent including D=512 (112D passed on two of three seeds, 56D on zero), before any 28D, 56D or 112D observations at D=1024 with the retained-grid runtime. No new observations from the 42-fit refinement have been seen. Include all 45 fg26 and all 42 fh26 once each. Add the 45 explicitly listed fits so widths 256, 512 and 1024 have exactly the same regular counts 28, 56, 64, 72, 80, 90, 100, 112, 128 and 160 times D per FFN projection in addition to 4096 and Dense. Width 128 is a separate sensitivity only. Account for the selected earlier count range and repeated validation. No claim of fresh test evidence.\n\nFixed kg11 source, 7680 updates, FFN-only, 3 seeds 846007 through 846009, data and order, initializers, Adam, first-moment-only transport, no decay, constant rates and two-point displacement target as in fg26. Report every scheduled fit without metric-based early stopping. Verify all measurements, exact same-seed Dense histories and matched non-FFN initial state. Primary descriptive boundary: max of the three-seed mean gaps on each of prefix and tail at most +0.02 nat per predicted byte. Summarize all cells with individual pass counts, brackets under monotonicity, open exponent interval and fixed family compatibility (linear, D log D, power 1.5 and square). Also report sensitivity at gaps 0.01, 0.03, 0.04, 0.05 and dropping a seed from the 0.02 analysis. Report reversals as observed. Retain the separate stronger monotone whole-curve sensitivity of fh26 over all regular counts 28D to 160D and the identical error allowance grid. No interpolated value is an observed minimum. Training performance is a property of the count, initializer and rate recipe jointly.",
+    "earlier_plan_sha256": "91a70171bfad6f787ba7c5ba233602f2a0c63cefa6c5d5ab993a42cec4ae2057",
+    "earlier_protocol_sha256": "3eba7501b4085bf0c54671930f098df48712f33cedd87e8480def1226dc66b1a",
+    "base_research_commit": "23a2ed364231a08bb5e194acb174b3e58b66ab94",
+    "launcher": "0328bfc16f807984e5719b542b0ec2ad65ad986c37694485f8ac538f7ca2b84a"
+  },
+  "execution": {
+    "archives": {
+      "launch": "b33278baadc6a7ed113b8c76fcde9f68d3c7194c6995d1bbb21a9b5cf6a95761",
+      "measurements": "a8dc5c1af4ee9592d9e16c0b3ae9a91b348641af59d59092cc94536412b3f66e"
+    },
+    "frozen_protocol_sha256": "451206eb25915189dbc5f5459f3a68933cb4f625f7480c7e4e473df5fa91b7b4",
+    "job": "fj26",
+    "files": {
+      "docs/split-ffn-balanced-grid-20261226-measures.csv": "6fd0e91c1df76250235418e86b6696fb4174287b6c4f4b9dddfe97d9c72633d3",
+      "docs/split-ffn-balanced-grid-20261226-gaps.csv": "0089f6d6c6a1fe86dddddecca1a68b7c0e02e59084e142cdeedb2cf43637f835",
+      "docs/split-ffn-balanced-grid-20261226-grid.csv": "829bb78df4026306a4640fbea882a28d579a6adc39a7364709180965ed35fd95",
+      "docs/split-ffn-balanced-grid-20261226-crossings.csv": "1cf6701f21aae5454ee8e61ed5aaa3d8d22670d0375933dc0e6a9be7711fd0c6",
+      "docs/split-ffn-balanced-grid-20261226-curve.csv": "a29077e63222b7542b76e98ae94d62fe25b7a2f05e1a329c099515777293d052",
+      "docs/split-ffn-balanced-grid-20261226.md": "70764c682cec73217b531f4d34490a6f60906ef630a66090fa50d1a57640530d",
+      "docs/split-ffn-balanced-grid-20261226.ja.md": "cd82d5e3ebbaf91a47cbdb79289b0f37046b18ae590007f7d0a1cc3c1e9c64a4"
+    },
+    "environment": "RTX 6000 Ada 49140 MiB, driver 570.86.15, SM 8.9, PyTorch 2.9.1+cu128, Triton 3.5.1. CPU checks on PyTorch 2.13.0."
+  }
+}
