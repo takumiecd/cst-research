@@ -244,6 +244,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         cst_beta2=getattr(args, "cst_beta2", None),
         lr_rule=getattr(args, "lr_rule", "density"),
         cst_lr_scale=getattr(args, "cst_lr_scale", 1.0),
+        geom_gamma=getattr(args, "geom_gamma", None),
         ffn_lr_scale=args.ffn_lr_scale,
         attn_lr_scale=args.attn_lr_scale,
         penalty_scale=args.penalty_scale,
@@ -390,6 +391,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dense-param-dtype", choices=["float32", "bfloat16"], default="float32")
     p.add_argument("--lr-rule", choices=["density", "legacy_ffn"], default="density")
     p.add_argument("--cst-lr-scale", type=float, default=1.0)
+    p.add_argument("--geom-gamma", type=float, default=None)
     p.add_argument("--cst-beta2", type=float, default=None)
     p.add_argument("--ffn-lr-scale", type=float, default=1.0)
     p.add_argument("--attn-lr-scale", type=float, default=1.0)

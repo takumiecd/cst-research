@@ -29,13 +29,21 @@ class ModernCSTLLMFormulaTests(unittest.TestCase):
             for d in (512, 1024, 2048, 4096):
                 no, ni, atoms = c_o * d, c_i * d, m * d
                 a0 = math.sqrt(no / (3.0 * atoms))
-                eta, lam, rho = llm.density_layer_hyperparams(no, ni, atoms, a0, lr0 / d)
+                eta, lam, rho, eta_g = llm.density_layer_hyperparams(no, ni, atoms, a0, lr0 / d)
+                self.assertAlmostEqual(eta, eta_g, places=14)
                 self.assertAlmostEqual(eta * lam, llm.KAPPA_0 * math.sqrt(rho), places=14)
                 etas.append(eta)
+                # Riemannian P^{1/2}R symmetry (geom_gamma=1.0): eta_a = base_lr/(5*rho), eta_g = eta_a/|a|
+                ea_r, lam_r, rho_r, eg_r = llm.density_layer_hyperparams(
+                    no, ni, atoms, a0, lr0 / d, geom_gamma=1.0
+                )
+                self.assertAlmostEqual(ea_r * 5.0 * rho_r, lr0 / d, places=14)
+                self.assertAlmostEqual(eg_r * a0, ea_r, places=14)
+                self.assertAlmostEqual(ea_r * lam_r, llm.KAPPA_0 * math.sqrt(rho_r), places=14)
             for e in etas[1:]:
                 self.assertAlmostEqual(e, etas[0], places=12)
         # 2. Full-dense limit rho -> 1, |a0| -> 0 recovers ordinary Dense base_lr.
-        eta_dense_lim, _, rho_lim = llm.density_layer_hyperparams(4096, 4096, 4096 * 4096, 1e-4, 3e-4)
+        eta_dense_lim, _, rho_lim, _ = llm.density_layer_hyperparams(4096, 4096, 4096 * 4096, 1e-4, 3e-4)
         self.assertAlmostEqual(rho_lim, 1.0, places=12)
         self.assertAlmostEqual(eta_dense_lim, 3e-4, places=6)
 

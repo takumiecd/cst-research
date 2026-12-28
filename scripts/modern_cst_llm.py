@@ -191,25 +191,41 @@ def density_layer_hyperparams(
     *,
     lr_scale: float = 1.0,
     penalty_scale: float = 1.0,
-) -> tuple[float, float, float]:
-    """Zero-free-parameter, role-agnostic CSTAdam law (Proposition 8).
+    geom_gamma: float | None = None,
+) -> tuple[float, float, float, float]:
+    """Zero-free-parameter, role-agnostic CSTAdam law (Proposition 7).
 
     Depends solely on a layer's shape (out_features, in_features, atoms), its
     initial mean amplitude magnitude |a|, and the ordinary Dense learning rate:
       rho = atoms / (out_features * in_features)
-      eta = (base_lr / (rho * (1 + 4 * mean_abs_amp))) * lr_scale
+      If geom_gamma is None (Euclidean coordinate step, r = 1):
+        eta_a = (base_lr / (rho * (1 + 4 * |a|))) * lr_scale
+        eta_g = eta_a
+      If geom_gamma > 0 (Riemannian P^{1/2}R weight-space symmetry, r = gamma / |a|):
+        eta_a = (base_lr / (rho * (1 + 4 * geom_gamma))) * lr_scale
+        eta_g = eta_a * (geom_gamma / max(|a|, 1e-3))
       K   = KAPPA_0 * sqrt(rho) * penalty_scale
-      lam = K / eta
+      lam = K / eta_a
+    Returns (eta_a, lam, rho, eta_g).
     """
     if out_features <= 0 or in_features <= 0 or atoms <= 0:
         raise ValueError("out_features, in_features, and atoms must be positive")
     if base_lr <= 0:
         raise ValueError("base_lr must be positive")
     rho = float(atoms) / float(out_features * in_features)
-    eta = (float(base_lr) / (rho * (1.0 + 4.0 * float(mean_abs_amp)))) * float(lr_scale)
+    amp = float(mean_abs_amp)
+    if geom_gamma is None:
+        eta_a = (float(base_lr) / (rho * (1.0 + 4.0 * amp))) * float(lr_scale)
+        eta_g = eta_a
+    else:
+        g = float(geom_gamma)
+        if g < 0.0:
+            raise ValueError("geom_gamma must be non-negative")
+        eta_a = (float(base_lr) / (rho * (1.0 + 4.0 * g))) * float(lr_scale)
+        eta_g = eta_a * (g / max(amp, 1e-3))
     k_prod = KAPPA_0 * math.sqrt(rho) * float(penalty_scale)
-    lam = k_prod / eta
-    return eta, lam, rho
+    lam = k_prod / eta_a
+    return eta_a, lam, rho, eta_g
 
 
 def resolve_selector(plan_name: str, no: int, ni: int, device: str):
@@ -675,6 +691,7 @@ def build_optimizers(
     cst_beta2: float | None = None,
     lr_rule: str = "density",
     cst_lr_scale: float = 1.0,
+    geom_gamma: float | None = None,
     ffn_lr_scale: float = 1.0,
     attn_lr_scale: float = 1.0,
     penalty_scale: float = 1.0,
@@ -748,12 +765,22 @@ def build_optimizers(
 
         cst_groups_meta: dict[str, Any] = {}
         for idx, ((no, ni, atoms, mean_amp), params) in enumerate(sorted(buckets.items())):
-            eta, lam, rho = density_layer_hyperparams(
+            eta, lam, rho, eta_geom = density_layer_hyperparams(
                 no, ni, atoms, mean_amp, base_lr,
                 lr_scale=cst_lr_scale,
                 penalty_scale=penalty_scale,
+                geom_gamma=geom_gamma,
             )
             key = f"cst_{no}x{ni}_a{atoms}_g{idx}"
+            field_lrs = None
+            if geom_gamma is not None:
+                field_lrs = {
+                    "amplitude": eta,
+                    "output_center": eta_geom,
+                    "output_shape": eta_geom,
+                    "input_center": eta_geom,
+                    "input_shape": eta_geom,
+                }
             opt_cst = CSTAdam(
                 [{"params": params, "lr": eta, "weight_decay": 0.0}],
                 model=model,
@@ -762,6 +789,7 @@ def build_optimizers(
                 movement_penalty=lam,
                 transport_first=True,
                 transport_second=False,
+                field_lrs=field_lrs,
             )
             entries.append((key, opt_cst, [eta]))
             cst_groups_meta[key] = {
@@ -770,6 +798,8 @@ def build_optimizers(
                 "rho": rho,
                 "mean_abs_amp": mean_amp,
                 "eta": eta,
+                "eta_geom": eta_geom,
+                "geom_gamma": geom_gamma,
                 "movement_penalty": lam,
                 "tensors": len(params),
                 "beta2": cst_betas[1],
