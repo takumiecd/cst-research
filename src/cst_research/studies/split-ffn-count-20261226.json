@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "split-ffn-count-20261226",
+  "title": "Split Fourier FFN Atom counts at fixed decoder width and tuned movement cost",
+  "status": "COMPLETED",
+  "status_note": "All 33 fits and 6 reused controls verified. At D=256 each doubling lowered both mean gaps. The best 56D setting still missed +0.02 on both slices.",
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "runner_entrypoint": "scripts/split_ffn_count.py",
+  "protocol_source_path": "docs/split-ffn-count-20261226.md",
+  "protocol": {
+    "parent": "split-ffn-lambda-20261226",
+    "base_research_commit": "8d84c0e2bc82fee6ff2065511c32b67fd1068db8",
+    "width": 256,
+    "steps": 7680,
+    "lr": 0.001,
+    "seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "multiples": [
+      7,
+      14,
+      28,
+      56
+    ],
+    "primary": "Dense and all four counts trained from scratch with ordinary Adam at 0.001. All CST FFNs use standard balanced initialization, Atom rate 0.016 and movement penalty 1/64. Same input order within seed.",
+    "secondary": "Single-factor controls for 14D, 28D, 56D. Keep the Atom rate and strengthen lambda to 1/16, or keep lambda and lower the Atom rate to 0.004. Older matching 7D results supply the two secondary anchors.",
+    "total_fits": 33,
+    "reused": 6,
+    "comparison": "Final paired CE gap CST minus Dense, in nats per byte. Report both means, ranges, individual trials and differences between consecutive counts. Screening target is mean gap at most +0.02 on both slices. Also record which seeds meet both bounds. No formal equivalence or exponent estimation.",
+    "data": "WikiText-103 raw v1, 24 x 64 targets per update. Same input hashes as split-screen-20261225 and split-width-ada-20261226. Validation prefix 131072 and disjoint tail 1015808. No test data.",
+    "runtime_boundary": "Stock Split Fourier at all six FFN projections. Public CSTAdam grouped by the previous study. First transport enabled and second disabled. Private AUTO FP32 selector. Unmodified original training source and Dense control.",
+    "timing": "Synchronized complete eager steps excluding 10 warm-up updates and validation. Setup includes initial validation. CUDA allocator peaks through in-training evaluation, excluding checkpoint replay.",
+    "source_hashes": {
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "runner": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "protocol": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "consumer": "bb5432b19861f07801b153738445c4b6a827f9821d7ef3e7459858bfdfa42175",
+      "grouped_adam": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "tail_code": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+      "probe": "99dbae4dec6016e57276ec48bff24953de84aefe80a47ba9987f1c417dea845b"
+    },
+    "measurements_sha256": "58d610aef793d26f2f46879becd510dc502efa6a5ffee0f757a38cd38c91c5ad",
+    "archives_sha256": {
+      "count26_src.tar.gz": "d38764be0153b1886a2b0c9c3d5edb195dc30251f75914572915fb4e4d360463",
+      "count26.sh": "ad564b018fd92de05be82010fa6e3c521877758fdcc64937c30bdcd274b6f8ad",
+      "count26_33.tar.gz": "dc4cb88f2869bbea0862fdeb099bbb005de74a802947fbe74a7a942b21b2ceb2",
+      "first.csv": "84f3cf379a7d991a3265d1ba1c73d3579db5f6d88d0aa377f663d987496b4134"
+    }
+  },
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/count-20261226"
+  }
+}

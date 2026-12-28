@@ -1,0 +1,686 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "id": "split-ffn-inverse-20261226",
+  "title": "Test counts predicted from preset Atom rates on new training seeds",
+  "status": "COMPLETED",
+  "status_note": "Matched 63 first-update diagnostics and 12 full fits on fresh seeds. The 54 CST initial responses averaged 1.95% error from target. At width 256 only 111D met the +0.02 two-segment mean margin, at +0.01507 and +0.01383 after 7680 updates. Two of three seeds met it individually. No minimum or loss exponent established.",
+  "runner_entrypoint": "scripts/split_ffn_matrix.py",
+  "protocol_source_path": "docs/split-ffn-inverse-20261226.md",
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/ffn-inverse-20261226"
+  },
+  "protocol": {
+    "parent": "split-ffn-transfer-20261226",
+    "job": "iv26",
+    "base_research_commit": "73356f3b82ada2284123131e275f48574067f2f8",
+    "source_hashes": {
+      "scripts/run_split.py": "5e40516cafdbc80e2542eb06d48661cbb936c162a38f638cbf620692097332ed",
+      "scripts/split_models.py": "db1b2ff6cb1ba52f285912227265bedd5892b17c456e02537d41b91b09b7ee59",
+      "scripts/split_width.py": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+      "scripts/split_ffn_init.py": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "scripts/split_ffn_lr.py": "f30d842625672554881394673366fa5a13204fef3871962114f4f0a7356d2871",
+      "scripts/split_ffn_matrix.py": "be74890dda47ff2bbe4d894e48efd845579b643251f0d46f8bfdbeb74ad6b8ea",
+      "scripts/split_ffn_grid_probe.py": "32b10d786dabfdc49a68a49ebd783dc37f14a557a89559a13efca562c807bb1f",
+      "scripts/split_ffn_transfer.py": "907038f926398f781a80a0e674ceb8a05c95d57d98d52ffefcd411bb7477b9b2",
+      "scripts/split_ffn_transfer_step.py": "ccf10f2160f8355a881f9944eeb7cf90d8133936ce4879953f7e7b698a055241",
+      "scripts/split_4096_report.py": "549820e706b309c30a827567ea7a453816a4d69ee02c75b3bff6fcd0f28797eb",
+      "scripts/split_4096.py": "06bc5d59efb2de7acf2f4c2ffde605f9f1fc30956389b2ebb410ef9e337c8b85",
+      "scripts/split_ffn_prediction.py": "1888b8ee926b552b90f4803266ae442d369d7346ff3a307a0c83d29a8e5ecb2c",
+      "scripts/split_ffn_count.py": "bb5432b19861f07801b153738445c4b6a827f9821d7ef3e7459858bfdfa42175",
+      "scripts/split_ffn_count_probe.py": "99dbae4dec6016e57276ec48bff24953de84aefe80a47ba9987f1c417dea845b",
+      "scripts/split_ffn_lambda.py": "40e10428b39ca7846b0d7981977468758956d3af1492e34fcd5242a309dd6e64",
+      "scripts/split_ffn_matrix_report.py": "427d6bd2b31abb28ae2c638553c20011fe76ee9bee27a11d06f4b34925ac2e00",
+      "scripts/split_ffn_transfer_report.py": "8208d8cf950807ccbe855c42296b3943d4aa539865748f2718d7f8e020f6df55",
+      "scripts/split_ffn_inverse.py": "102a87e9226e672f287cf3d48baf64bafd07b5cf3492ebc200567881e8d3ccf7",
+      "src/cst_research/studies/split-screen-20261225.json": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "src/cst_research/studies/split-width-ada-20261226.json": "c6c30a3fcf7878520fa9e30d46ee93cc01f591988fe5d635335783777653bed2"
+    },
+    "historical": {
+      "docs/split-ffn-transfer-20261226-grid.csv": "2caf59150151fd17b76dfb6029606ccbb416f7f00effaa3fc67fed3e7b87f398",
+      "docs/split-ffn-transfer-20261226-holdout.csv": "6c6e58141c4bfe68331028b8a0de369b04d2a04a0ebb229e76f8cccd823210a5"
+    },
+    "original": {
+      "original": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "auto": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "explicit": "014c24290b7e7e6360b7a9770dd44555adbb2047f07c8a56687123ece838d252"
+    },
+    "launcher": "3b87a3bc2a187d6b3d4aae237e025b1009fe740db814e92a30ed3354a29b93a3",
+    "data": "WikiText-103 raw v1. Same train and two disjoint validation arrays as parent, no test. Exploratory reuse of validation.",
+    "train_sha256": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+    "validation_sha256": "075d8d73a71e4f906da9da68236481ca13973328405c014ab7a06649093faa48",
+    "tail_sha256": "dde90b26183bb9942bab66e7790a14483a9a4071058fcf41539770675dad2242",
+    "runtime_boundary": "Public CSTAdam, explicit FP32 spectral projection and first-moment transport only. No decay. First stage uses isolated FFN steps on the training data with matched Dense controls. Full fits keep ordinary rate, Atom rate and movement penalty fixed throughout. No change to architecture, objective or training order.",
+    "timing": "Synchronized sampling through updates after 10 warmup steps, excludes evaluation. Allocator peaks include setup and in-training validation, before reload. Historical costs remain separate.",
+    "steps": 7680,
+    "comparison": "Prospective inverse check in response to whether counts obtained from the formula are usable. Freeze before measuring the new training seeds. At each width choose round Atom rates first. Solve b*m+c*m^2=(target/eta)^2 for positive m, round to nearest positive integer, use A=mD Atoms per FFN projection, then determine lambda=K(D,m)/eta using the rounded count. No rate fitting to the new cases and no measured sensitivities as inputs. Keep balanced initialization, no decay, ordinary rate .001*256/D, first-moment transport only, fixed rates and penalty. All inputs come from the two-point CPU calibration. Target 0.13571109374364215. Width 256 was used for calibration. Prior 112D performance at eta=.008 near the resulting 111D condition motivated this anchor. This does not constitute an unseen training width.\n\nFirst part. New seeds 846071–846073, widths 256,512,1024, Atom rates .008,.010,.016,.024,.032,.064. Compare finite FFN-only initial response to the fixed target (primary), and to paired actual Dense response (secondary). Report absolute fractional mean, maximum error, and the next training-batch gain. A 5% mean absolute target error is the descriptive criterion across all 54 CST conditions. Nine Dense controls. Also record deterministic rounding error. All measured using the explicit FP32 spectral path on the same GPU as the training.\n\nSecond part. Before obtaining these measurements, fix the new 7680-update trajectory panel to .008, .010 and .016 at D=256 plus fresh matching Dense for each of those three seeds, independent of the first part outcomes. Primary check: the .008-derived 111D configuration should have its mean final CE at most +0.02 nats per predicted byte above these new Dense controls on each validation segment. Record all paired differences and individual passes. The .010 and .016 settings probe the same criterion with fewer Atoms (85D and 47D). No selection, tuning or early stopping based on observed CE. Any success is a tested sufficient count for the specified means and learning schedule. It cannot identify the minimum or an optimal exponent. Record failure to reach a target. Data are reused validation segments, no final test data.",
+    "seeds": [
+      846071,
+      846072,
+      846073
+    ],
+    "plan": [
+      {
+        "width": 256,
+        "seed": 846071,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846071,
+        "rule": "eta008",
+        "mult": 111,
+        "eta": 0.008,
+        "penalty": 0.015555089134783876
+      },
+      {
+        "width": 256,
+        "seed": 846071,
+        "rule": "eta010",
+        "mult": 85,
+        "eta": 0.01,
+        "penalty": 0.010889563319330775
+      },
+      {
+        "width": 256,
+        "seed": 846071,
+        "rule": "eta016",
+        "mult": 47,
+        "eta": 0.016,
+        "penalty": 0.00506092554330833
+      },
+      {
+        "width": 256,
+        "seed": 846072,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846072,
+        "rule": "eta010",
+        "mult": 85,
+        "eta": 0.01,
+        "penalty": 0.010889563319330775
+      },
+      {
+        "width": 256,
+        "seed": 846072,
+        "rule": "eta016",
+        "mult": 47,
+        "eta": 0.016,
+        "penalty": 0.00506092554330833
+      },
+      {
+        "width": 256,
+        "seed": 846072,
+        "rule": "eta008",
+        "mult": 111,
+        "eta": 0.008,
+        "penalty": 0.015555089134783876
+      },
+      {
+        "width": 256,
+        "seed": 846073,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846073,
+        "rule": "eta016",
+        "mult": 47,
+        "eta": 0.016,
+        "penalty": 0.00506092554330833
+      },
+      {
+        "width": 256,
+        "seed": 846073,
+        "rule": "eta008",
+        "mult": 111,
+        "eta": 0.008,
+        "penalty": 0.015555089134783876
+      },
+      {
+        "width": 256,
+        "seed": 846073,
+        "rule": "eta010",
+        "mult": 85,
+        "eta": 0.01,
+        "penalty": 0.010889563319330775
+      }
+    ],
+    "first_plan": [
+      {
+        "width": 256,
+        "seed": 846071,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0.001,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846071,
+        "rule": "eta008",
+        "mult": 111,
+        "eta": 0.008,
+        "penalty": 0.015555089134783876
+      },
+      {
+        "width": 256,
+        "seed": 846071,
+        "rule": "eta010",
+        "mult": 85,
+        "eta": 0.01,
+        "penalty": 0.010889563319330775
+      },
+      {
+        "width": 256,
+        "seed": 846071,
+        "rule": "eta016",
+        "mult": 47,
+        "eta": 0.016,
+        "penalty": 0.00506092554330833
+      },
+      {
+        "width": 256,
+        "seed": 846071,
+        "rule": "eta024",
+        "mult": 27,
+        "eta": 0.024,
+        "penalty": 0.0025572409012030355
+      },
+      {
+        "width": 256,
+        "seed": 846071,
+        "rule": "eta032",
+        "mult": 18,
+        "eta": 0.032,
+        "penalty": 0.0015659838393306117
+      },
+      {
+        "width": 256,
+        "seed": 846071,
+        "rule": "eta064",
+        "mult": 6,
+        "eta": 0.064,
+        "penalty": 0.0004520605955920661
+      },
+      {
+        "width": 512,
+        "seed": 846071,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0.0005,
+        "penalty": 0
+      },
+      {
+        "width": 512,
+        "seed": 846071,
+        "rule": "eta008",
+        "mult": 111,
+        "eta": 0.008,
+        "penalty": 0.010999109009166867
+      },
+      {
+        "width": 512,
+        "seed": 846071,
+        "rule": "eta010",
+        "mult": 85,
+        "eta": 0.01,
+        "penalty": 0.00770008406725908
+      },
+      {
+        "width": 512,
+        "seed": 846071,
+        "rule": "eta016",
+        "mult": 47,
+        "eta": 0.016,
+        "penalty": 0.0035786147707535325
+      },
+      {
+        "width": 512,
+        "seed": 846071,
+        "rule": "eta024",
+        "mult": 27,
+        "eta": 0.024,
+        "penalty": 0.0018082423823682645
+      },
+      {
+        "width": 512,
+        "seed": 846071,
+        "rule": "eta032",
+        "mult": 18,
+        "eta": 0.032,
+        "penalty": 0.0011073177920192204
+      },
+      {
+        "width": 512,
+        "seed": 846071,
+        "rule": "eta064",
+        "mult": 6,
+        "eta": 0.064,
+        "penalty": 0.00031965511265037944
+      },
+      {
+        "width": 1024,
+        "seed": 846071,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0.00025,
+        "penalty": 0
+      },
+      {
+        "width": 1024,
+        "seed": 846071,
+        "rule": "eta008",
+        "mult": 111,
+        "eta": 0.008,
+        "penalty": 0.007777544567391938
+      },
+      {
+        "width": 1024,
+        "seed": 846071,
+        "rule": "eta010",
+        "mult": 85,
+        "eta": 0.01,
+        "penalty": 0.0054447816596653875
+      },
+      {
+        "width": 1024,
+        "seed": 846071,
+        "rule": "eta016",
+        "mult": 47,
+        "eta": 0.016,
+        "penalty": 0.002530462771654165
+      },
+      {
+        "width": 1024,
+        "seed": 846071,
+        "rule": "eta024",
+        "mult": 27,
+        "eta": 0.024,
+        "penalty": 0.0012786204506015177
+      },
+      {
+        "width": 1024,
+        "seed": 846071,
+        "rule": "eta032",
+        "mult": 18,
+        "eta": 0.032,
+        "penalty": 0.0007829919196653058
+      },
+      {
+        "width": 1024,
+        "seed": 846071,
+        "rule": "eta064",
+        "mult": 6,
+        "eta": 0.064,
+        "penalty": 0.00022603029779603306
+      },
+      {
+        "width": 256,
+        "seed": 846072,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0.001,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846072,
+        "rule": "eta008",
+        "mult": 111,
+        "eta": 0.008,
+        "penalty": 0.015555089134783876
+      },
+      {
+        "width": 256,
+        "seed": 846072,
+        "rule": "eta010",
+        "mult": 85,
+        "eta": 0.01,
+        "penalty": 0.010889563319330775
+      },
+      {
+        "width": 256,
+        "seed": 846072,
+        "rule": "eta016",
+        "mult": 47,
+        "eta": 0.016,
+        "penalty": 0.00506092554330833
+      },
+      {
+        "width": 256,
+        "seed": 846072,
+        "rule": "eta024",
+        "mult": 27,
+        "eta": 0.024,
+        "penalty": 0.0025572409012030355
+      },
+      {
+        "width": 256,
+        "seed": 846072,
+        "rule": "eta032",
+        "mult": 18,
+        "eta": 0.032,
+        "penalty": 0.0015659838393306117
+      },
+      {
+        "width": 256,
+        "seed": 846072,
+        "rule": "eta064",
+        "mult": 6,
+        "eta": 0.064,
+        "penalty": 0.0004520605955920661
+      },
+      {
+        "width": 512,
+        "seed": 846072,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0.0005,
+        "penalty": 0
+      },
+      {
+        "width": 512,
+        "seed": 846072,
+        "rule": "eta008",
+        "mult": 111,
+        "eta": 0.008,
+        "penalty": 0.010999109009166867
+      },
+      {
+        "width": 512,
+        "seed": 846072,
+        "rule": "eta010",
+        "mult": 85,
+        "eta": 0.01,
+        "penalty": 0.00770008406725908
+      },
+      {
+        "width": 512,
+        "seed": 846072,
+        "rule": "eta016",
+        "mult": 47,
+        "eta": 0.016,
+        "penalty": 0.0035786147707535325
+      },
+      {
+        "width": 512,
+        "seed": 846072,
+        "rule": "eta024",
+        "mult": 27,
+        "eta": 0.024,
+        "penalty": 0.0018082423823682645
+      },
+      {
+        "width": 512,
+        "seed": 846072,
+        "rule": "eta032",
+        "mult": 18,
+        "eta": 0.032,
+        "penalty": 0.0011073177920192204
+      },
+      {
+        "width": 512,
+        "seed": 846072,
+        "rule": "eta064",
+        "mult": 6,
+        "eta": 0.064,
+        "penalty": 0.00031965511265037944
+      },
+      {
+        "width": 1024,
+        "seed": 846072,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0.00025,
+        "penalty": 0
+      },
+      {
+        "width": 1024,
+        "seed": 846072,
+        "rule": "eta008",
+        "mult": 111,
+        "eta": 0.008,
+        "penalty": 0.007777544567391938
+      },
+      {
+        "width": 1024,
+        "seed": 846072,
+        "rule": "eta010",
+        "mult": 85,
+        "eta": 0.01,
+        "penalty": 0.0054447816596653875
+      },
+      {
+        "width": 1024,
+        "seed": 846072,
+        "rule": "eta016",
+        "mult": 47,
+        "eta": 0.016,
+        "penalty": 0.002530462771654165
+      },
+      {
+        "width": 1024,
+        "seed": 846072,
+        "rule": "eta024",
+        "mult": 27,
+        "eta": 0.024,
+        "penalty": 0.0012786204506015177
+      },
+      {
+        "width": 1024,
+        "seed": 846072,
+        "rule": "eta032",
+        "mult": 18,
+        "eta": 0.032,
+        "penalty": 0.0007829919196653058
+      },
+      {
+        "width": 1024,
+        "seed": 846072,
+        "rule": "eta064",
+        "mult": 6,
+        "eta": 0.064,
+        "penalty": 0.00022603029779603306
+      },
+      {
+        "width": 256,
+        "seed": 846073,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0.001,
+        "penalty": 0
+      },
+      {
+        "width": 256,
+        "seed": 846073,
+        "rule": "eta008",
+        "mult": 111,
+        "eta": 0.008,
+        "penalty": 0.015555089134783876
+      },
+      {
+        "width": 256,
+        "seed": 846073,
+        "rule": "eta010",
+        "mult": 85,
+        "eta": 0.01,
+        "penalty": 0.010889563319330775
+      },
+      {
+        "width": 256,
+        "seed": 846073,
+        "rule": "eta016",
+        "mult": 47,
+        "eta": 0.016,
+        "penalty": 0.00506092554330833
+      },
+      {
+        "width": 256,
+        "seed": 846073,
+        "rule": "eta024",
+        "mult": 27,
+        "eta": 0.024,
+        "penalty": 0.0025572409012030355
+      },
+      {
+        "width": 256,
+        "seed": 846073,
+        "rule": "eta032",
+        "mult": 18,
+        "eta": 0.032,
+        "penalty": 0.0015659838393306117
+      },
+      {
+        "width": 256,
+        "seed": 846073,
+        "rule": "eta064",
+        "mult": 6,
+        "eta": 0.064,
+        "penalty": 0.0004520605955920661
+      },
+      {
+        "width": 512,
+        "seed": 846073,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0.0005,
+        "penalty": 0
+      },
+      {
+        "width": 512,
+        "seed": 846073,
+        "rule": "eta008",
+        "mult": 111,
+        "eta": 0.008,
+        "penalty": 0.010999109009166867
+      },
+      {
+        "width": 512,
+        "seed": 846073,
+        "rule": "eta010",
+        "mult": 85,
+        "eta": 0.01,
+        "penalty": 0.00770008406725908
+      },
+      {
+        "width": 512,
+        "seed": 846073,
+        "rule": "eta016",
+        "mult": 47,
+        "eta": 0.016,
+        "penalty": 0.0035786147707535325
+      },
+      {
+        "width": 512,
+        "seed": 846073,
+        "rule": "eta024",
+        "mult": 27,
+        "eta": 0.024,
+        "penalty": 0.0018082423823682645
+      },
+      {
+        "width": 512,
+        "seed": 846073,
+        "rule": "eta032",
+        "mult": 18,
+        "eta": 0.032,
+        "penalty": 0.0011073177920192204
+      },
+      {
+        "width": 512,
+        "seed": 846073,
+        "rule": "eta064",
+        "mult": 6,
+        "eta": 0.064,
+        "penalty": 0.00031965511265037944
+      },
+      {
+        "width": 1024,
+        "seed": 846073,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0.00025,
+        "penalty": 0
+      },
+      {
+        "width": 1024,
+        "seed": 846073,
+        "rule": "eta008",
+        "mult": 111,
+        "eta": 0.008,
+        "penalty": 0.007777544567391938
+      },
+      {
+        "width": 1024,
+        "seed": 846073,
+        "rule": "eta010",
+        "mult": 85,
+        "eta": 0.01,
+        "penalty": 0.0054447816596653875
+      },
+      {
+        "width": 1024,
+        "seed": 846073,
+        "rule": "eta016",
+        "mult": 47,
+        "eta": 0.016,
+        "penalty": 0.002530462771654165
+      },
+      {
+        "width": 1024,
+        "seed": 846073,
+        "rule": "eta024",
+        "mult": 27,
+        "eta": 0.024,
+        "penalty": 0.0012786204506015177
+      },
+      {
+        "width": 1024,
+        "seed": 846073,
+        "rule": "eta032",
+        "mult": 18,
+        "eta": 0.032,
+        "penalty": 0.0007829919196653058
+      },
+      {
+        "width": 1024,
+        "seed": 846073,
+        "rule": "eta064",
+        "mult": 6,
+        "eta": 0.064,
+        "penalty": 0.00022603029779603306
+      }
+    ],
+    "forecast_target": 0.13571109374364215,
+    "margin": 0.02,
+    "pre": "fed1b0979ea871d75f8a626e163c4bd26224f4bcd153b3bd5c15003c4c3c9777",
+    "archives": {
+      "launch": "7f93072ac88ee71a1b5b87d55a3981e04af5ab52a4fa2341e77d31a33e0a6a38",
+      "measurements": "89858411aff3a3c9363086cfcf0886d0d40e310c23bb19cb5cfa466c2d01f3fb"
+    },
+    "analysis_hashes": {
+      "scripts/split_ffn_inverse_report.py": "ae00fd477099aa8c880285cf0925aafac7c420dcaeaee93bc7979431d404c4cf",
+      "tests/test_split_ffn_inverse.py": "96ef618fad9b43c3b5710ba71db94c44bf68b6c143526c04afcecbef51c0bd00",
+      "docs/split-ffn-inverse-20261226-measures.csv": "98272146944c6d2002e98e8cb820d06dabd7fb4850bfed81750ea2ffa1be2184",
+      "docs/split-ffn-inverse-20261226-gaps.csv": "313237c476356dc0c7c72e29f9c3e56339eebbbbd7c0a77405d71e9b36fc4f44",
+      "docs/split-ffn-inverse-20261226-first.csv": "af1da2af3d057570df5932808f3d6cada90e1c200ea412a4bc7a03ecaca20bdc"
+    },
+    "environment": "RTX 6000 Ada 49140 MiB, driver 570.86.15, SM 8.9, PyTorch 2.9.1+cu128, Triton 3.5.1. CPU reference PyTorch 2.13.0."
+  }
+}

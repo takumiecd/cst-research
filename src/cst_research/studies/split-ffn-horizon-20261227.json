@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "6ee2858e460a61999913146c0bae96c5e0edb0a2",
+  "source_pull_request": "Local kernel/ffn-large-atoms-1226 study. No public pull request at registration.",
+  "id": "split-ffn-horizon-20261227",
+  "title": "Check FFN Atom thresholds at four training horizons",
+  "status": "PLANNED",
+  "status_note": "Exploratory secondary analysis of existing histories. Declared after observing part of calibration and before training new widths.",
+  "runner_entrypoint": "scripts/split_ffn_horizon.py",
+  "protocol_source_path": "docs/split-ffn-horizon-20261227.md",
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/ffn-horizon-20261227"
+  },
+  "protocol": {
+    "runtime": "f66a042598eba1c7101e1ff5eaca7832ccef1e5966c30fec8695de92bcf2341a",
+    "runner": "eb9368da29ca29336611e2e33f1130ba0d3e2a09594a78c1c367649d48bd3723",
+    "data": "WikiText-103 raw v1. Same train and two disjoint validation arrays as parent, no test. Exploratory reuse of validation.",
+    "train_sha256": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+    "validation_sha256": "075d8d73a71e4f906da9da68236481ca13973328405c014ab7a06649093faa48",
+    "tail_sha256": "dde90b26183bb9942bab66e7790a14483a9a4071058fcf41539770675dad2242",
+    "timing": "Synchronized sampling through updates after 10 warmup steps, excludes evaluation. Allocator peaks include setup and in-training validation, before reload. Historical costs remain separate.",
+    "steps": 7680,
+    "seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "kernel": {
+      "job": "kg11",
+      "sha256": "295a09f830219a036486c360730122ce4f492e9c122071eaed37741284857db8",
+      "revision": "6ee2858e460a61999913146c0bae96c5e0edb0a2",
+      "precision": "FP32, TF32 off"
+    },
+    "formula": {
+      "target_change": 0.13571109374364215,
+      "b": 0.7056169864999123,
+      "c": 0.017175278189466237,
+      "k0": 0.000125,
+      "width0": 256,
+      "mult0": 112
+    },
+    "runtime_boundary": "Retained FP32 NUFFT approximation to the Split Fourier weight, selected explicitly. The other active configuration is unchanged. First-moment transport only. No decay.",
+    "job": "ht27",
+    "parent": "split-ffn-scaling-20261226",
+    "dimensions": [
+      256,
+      512,
+      768,
+      1024,
+      1536,
+      2048
+    ],
+    "multiples": [
+      56,
+      90,
+      112,
+      160
+    ],
+    "margin": 0.02,
+    "prefix_steps": [
+      1920,
+      3840,
+      5760,
+      7680
+    ],
+    "analysis_hashes": {
+      "scripts/split_ffn_scaling.py": "4f75ff7687472f961b59ecd39ae1b9deb2ab6288afb7fd320e564ab6e16a6edf",
+      "scripts/split_ffn_fast.py": "b162c48ed56846d4b08d8e5d7cb67be7ae721f6bedda22e773cc7ac19eff3c40",
+      "scripts/split_ffn_budget.py": "5c27ff2dd358a3efca52af156b78b07050c4ae5935ebf7bcfdde2a25f667ebdf",
+      "scripts/split_ffn_matrix.py": "be74890dda47ff2bbe4d894e48efd845579b643251f0d46f8bfdbeb74ad6b8ea",
+      "scripts/split_ffn_matrix_report.py": "427d6bd2b31abb28ae2c638553c20011fe76ee9bee27a11d06f4b34925ac2e00",
+      "scripts/split_ffn_refine.py": "2da08dc7ed11ccc475bbb8d4d6bdcce9b4902dbaebccf9a16c71ed84ebd14160",
+      "scripts/split_ffn_panel.py": "435804bd322596d16d7310e220884a6a5b4d6b36bc9d5c5635676cef277642db",
+      "scripts/split_ffn_wide.py": "90378a6bb74e500cc3815c5d268a3f627cb30da240f928ba842d616996a207d5",
+      "scripts/split_ffn_threshold.py": "5c376db3ce988a5f38b34a3323248798cf048083650c070a3dd3465051b8d105",
+      "scripts/split_ffn_brackets.py": "72810126cef7da44dc07283146d944fef1bf8cc4b065cd775fb39430e3798e48",
+      "scripts/split_ffn_transfer.py": "907038f926398f781a80a0e674ceb8a05c95d57d98d52ffefcd411bb7477b9b2",
+      "scripts/split_ffn_grid_probe.py": "32b10d786dabfdc49a68a49ebd783dc37f14a557a89559a13efca562c807bb1f",
+      "tests/test_split_ffn_scaling.py": "cb54e755a209501cfb92aab8068ea07de43a2f77398dcc37e3a73a858384711a",
+      "scripts/split_4096_report.py": "549820e706b309c30a827567ea7a453816a4d69ee02c75b3bff6fcd0f28797eb",
+      "scripts/split_width.py": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+      "docs/split-4096-20261226-reference.csv": "0ec50b12047499db1801d5dce2c6eb8b7766c15fc677ce0506ba4949ee8a6811",
+      "scripts/split_ffn_horizon.py": "cf6a9ada3339bbcdfac59f7a0b11b7b1d4095a027ec9cbe0feb460bda8fa1bb4",
+      "tests/test_split_ffn_horizon.py": "d73d505413a31352ca0331076e9c022f098e8a99a605d7475ab298f54ccb0ed1"
+    },
+    "measurement": "Same 72 CST and 18 Dense fits, three seeds and one omitted at a time. Only the last step has both validation slices. No trajectory interpolation. No new model fits.",
+    "decision": "Mean same-step prefix gap at most 0.02, and a separate original two-slice decision at the last step. Report open exponent bounds on the common grid."
+  }
+}

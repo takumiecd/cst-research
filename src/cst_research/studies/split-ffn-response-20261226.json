@@ -1,0 +1,495 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "id": "split-ffn-response-20261226",
+  "title": "Initial FFN amplitude and geometry responses at high Atom counts",
+  "status": "COMPLETED",
+  "status_note": "Independent initial derivatives on 81 fresh cases reduced mean relative change error from 6.07% to 1.82%, with 4.56% maximum. In the high-count subset errors decreased from 9.17% to 1.95%. Both CPU tables replicated exactly. This is a local response estimate without any quality or finite-step guarantee.",
+  "runner_entrypoint": "scripts/split_ffn_response.py",
+  "protocol_source_path": "docs/split-ffn-response-20261226.md",
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/ffn-response-20261226"
+  },
+  "protocol": {
+    "parent": "split-ffn-fixed-penalty-20261226",
+    "base_research_commit": "851058e44b86a15c5e0c8b68b442ff2728cd70d5",
+    "job": "rd26",
+    "source_hashes": {
+      "scripts/run_split.py": "5e40516cafdbc80e2542eb06d48661cbb936c162a38f638cbf620692097332ed",
+      "scripts/split_models.py": "db1b2ff6cb1ba52f285912227265bedd5892b17c456e02537d41b91b09b7ee59",
+      "scripts/split_width.py": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+      "scripts/split_ffn_init.py": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "scripts/split_ffn_lr.py": "f30d842625672554881394673366fa5a13204fef3871962114f4f0a7356d2871",
+      "scripts/split_ffn_matrix.py": "be74890dda47ff2bbe4d894e48efd845579b643251f0d46f8bfdbeb74ad6b8ea",
+      "scripts/split_ffn_grid_probe.py": "32b10d786dabfdc49a68a49ebd783dc37f14a557a89559a13efca562c807bb1f",
+      "scripts/split_ffn_transfer.py": "907038f926398f781a80a0e674ceb8a05c95d57d98d52ffefcd411bb7477b9b2",
+      "scripts/split_ffn_transfer_step.py": "ccf10f2160f8355a881f9944eeb7cf90d8133936ce4879953f7e7b698a055241",
+      "scripts/split_4096_report.py": "549820e706b309c30a827567ea7a453816a4d69ee02c75b3bff6fcd0f28797eb",
+      "scripts/split_4096.py": "06bc5d59efb2de7acf2f4c2ffde605f9f1fc30956389b2ebb410ef9e337c8b85",
+      "scripts/split_ffn_prediction.py": "1888b8ee926b552b90f4803266ae442d369d7346ff3a307a0c83d29a8e5ecb2c",
+      "scripts/split_ffn_count.py": "bb5432b19861f07801b153738445c4b6a827f9821d7ef3e7459858bfdfa42175",
+      "scripts/split_ffn_count_probe.py": "99dbae4dec6016e57276ec48bff24953de84aefe80a47ba9987f1c417dea845b",
+      "scripts/split_ffn_lambda.py": "40e10428b39ca7846b0d7981977468758956d3af1492e34fcd5242a309dd6e64",
+      "scripts/split_ffn_fixed_penalty.py": "89d4f9308b7756263db9d9ead74fffd989293dc544809637514bea30d4ea5bfe",
+      "src/cst_research/studies/split-screen-20261225.json": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "src/cst_research/studies/split-width-ada-20261226.json": "c6c30a3fcf7878520fa9e30d46ee93cc01f591988fe5d635335783777653bed2",
+      "scripts/split_ffn_components.py": "841ee0c31f4ffc57a85f039b4ace18dad9aaec994d2d1c9d1f6907ed65b81f5b",
+      "scripts/split_ffn_response.py": "7879436255f7b19a18533bb210de8746ca0e699b36a53511134019ec8b77eab8",
+      "scripts/split_ffn_matrix_report.py": "427d6bd2b31abb28ae2c638553c20011fe76ee9bee27a11d06f4b34925ac2e00"
+    },
+    "historical": {
+      "docs/split-ffn-fixed-penalty-20261226-finite.csv": "e48c568a5989a616f08bb1ef7f5952c6856afc44f9975f0fffb15e6ffd31e575",
+      "docs/split-ffn-transfer-20261226-grid.csv": "2caf59150151fd17b76dfb6029606ccbb416f7f00effaa3fc67fed3e7b87f398"
+    },
+    "train_sha256": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+    "runtime": {
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "original": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "auto": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3"
+    },
+    "device": "CPU, single-thread PyTorch 2.13.0, ideal integer grid. No training beyond the first directional derivative.",
+    "comparison": {
+      "motivation.txt": "Before exploring any new CPU seeds. At D=1024,m=770 on the initial three seeds 846081–846083 in the fixed-penalty study, the existing two-point curve overestimates the ideal-grid sensitivity. The predicted initial response was about .1357 and measured linear response about .1147. Center retention remains close to .958 and .989 at all measured counts. Three exploratory fits to the original 93 grid points did not project the large-count observations accurately. The evidence motivates separating sensitivity to amplitude from the four geometry coordinates. This follow-up concerns understanding count extrapolation and is independent of all already registered GPU training jobs. Do not alter those jobs or use later validation CE for calibration.\nCompare the same balanced initial FFN state across coordinate blocks of the first update. Compute changes to FFN outputs and their signed inner products from amplitude only, positions and angles, and a counterfactual with the amplitude penalty removed while holding geometry fixed. Measure each term for signals directed along the Dense first Adam update and orthogonal to that direction. Compare the projected components per m or sqrt(m) and shifts in retention with count. Any new fit should be exploratory until checked on fresh widths, counts AND seeds. Define held-out grid after choosing the form and before observations on that grid. No change to the production objective or optimizer.",
+      "prospective.txt": "Before collecting any measurements in this validation grid. Hold out widths 352,704,1184, multipliers 10,32,64,128,192,256,320,416,512,640,768,896, new seeds 846091,846092,846093. Keep all with 5m<=4D to match the earlier scalar budget. This gives 27 cells and 81 measurements. Preserve initialization, data, objective, product, and expansion. Freeze the replacement formula and all fitted constants before collecting the new measurements. The 93 grid and 39 fixed-penalty CPU derivatives can be used to select a form and to calibrate it. Do not fit to new outcomes.\nPrimary diagnostic: compare actual H/predicted H against one at the same imposed K, using mean absolute error separately for m>140 and m<=140. A win at high count requires a lower mean error than the earlier curve and mean error at most 5%; report the maximum and any loss of accuracy at smaller counts. Also ask how well inversion can recover m at the nominal rate tau/H_measured. This is a local inverse sensitivity diagnostic. The probes are not full optimization trajectories. Record the ceiling on any claims and report all rows. Verify ordering, checksums, direct sums and agreement of the decomposition with previously measured derivatives. Use CPU for deterministic ideal-grid derivatives. An independent supplementary finite-step GPU check may follow if the primary panel leaves enough time, to be fixed before observing the GPU outcomes.",
+      "formula.txt": "Selection before the new 81 CPU observations. Primary estimate H=(u+v x+w x^2)/(1+t x), x=sqrt(m). This describes only the imposed product K=0.000125 sqrt(m/(112 s)). Determine t as ((mean amplitude projection without amplitude damping)/(mean amplitude projection with damping)-1)/sqrt(112) at width 256 and multiplier 112. The projection uses the same-weight Dense Adam tangent normalized to unit RMS. Then interpolate the quadratic numerator through the measured H times (1+t x) at m=4,14,112, all at D=256, seeds 846031-33. A same-three-anchor ablation uses t=0 and independently interpolates the numerator. The original two-point curve stays frozen. Use no matching loss, test metrics or fitted coefficients from the new validation set.\nSelected after examining decompositions at previously measured grid and fixed-penalty CPU cases, including large count examples. Explored a 6-parameter projection and residual model, direct rational regression and polynomial terms. Our preferred 3-anchor estimate has a closed-form rate-to-count inverse and uses one measured damping ratio to capture curvature. This is an empirical formula approximating multiple terms. The amplitude/geometry difference supports the shape but does not prove it. No modifications to initialization, optimizer or GPU panel.\nFreeze exact primary coefficients (0.656296828594775,0.33002634820541454,0.1379162122583031,0.013409613960095098) and ablation (0.5410668963218905,0.4220705160969317,0.1085040643604852,0.0). Compare the measured ideal tangent H in the new cases with each. Verify all original directional derivatives and identities on every block. Report the error in recovering count from tau/H conditional on having applied the K schedule. A separate prospective transfer check may follow. The model assumes m>=4 and extrapolation beyond the observed range is speculative."
+    },
+    "decomposition": "521b3c89c5457fc669ffb3f8438dbed5554ffbea3a66cad203d7e43f65321fdf",
+    "coefficients": [
+      0.656296828594775,
+      0.33002634820541454,
+      0.1379162122583031,
+      0.013409613960095098
+    ],
+    "ablation": [
+      0.5410668963218905,
+      0.4220705160969317,
+      0.1085040643604852,
+      0.0
+    ],
+    "plan": [
+      [
+        352,
+        10,
+        846091
+      ],
+      [
+        352,
+        32,
+        846091
+      ],
+      [
+        352,
+        64,
+        846091
+      ],
+      [
+        352,
+        128,
+        846091
+      ],
+      [
+        352,
+        192,
+        846091
+      ],
+      [
+        352,
+        256,
+        846091
+      ],
+      [
+        704,
+        10,
+        846091
+      ],
+      [
+        704,
+        32,
+        846091
+      ],
+      [
+        704,
+        64,
+        846091
+      ],
+      [
+        704,
+        128,
+        846091
+      ],
+      [
+        704,
+        192,
+        846091
+      ],
+      [
+        704,
+        256,
+        846091
+      ],
+      [
+        704,
+        320,
+        846091
+      ],
+      [
+        704,
+        416,
+        846091
+      ],
+      [
+        704,
+        512,
+        846091
+      ],
+      [
+        1184,
+        10,
+        846091
+      ],
+      [
+        1184,
+        32,
+        846091
+      ],
+      [
+        1184,
+        64,
+        846091
+      ],
+      [
+        1184,
+        128,
+        846091
+      ],
+      [
+        1184,
+        192,
+        846091
+      ],
+      [
+        1184,
+        256,
+        846091
+      ],
+      [
+        1184,
+        320,
+        846091
+      ],
+      [
+        1184,
+        416,
+        846091
+      ],
+      [
+        1184,
+        512,
+        846091
+      ],
+      [
+        1184,
+        640,
+        846091
+      ],
+      [
+        1184,
+        768,
+        846091
+      ],
+      [
+        1184,
+        896,
+        846091
+      ],
+      [
+        352,
+        10,
+        846092
+      ],
+      [
+        352,
+        32,
+        846092
+      ],
+      [
+        352,
+        64,
+        846092
+      ],
+      [
+        352,
+        128,
+        846092
+      ],
+      [
+        352,
+        192,
+        846092
+      ],
+      [
+        352,
+        256,
+        846092
+      ],
+      [
+        704,
+        10,
+        846092
+      ],
+      [
+        704,
+        32,
+        846092
+      ],
+      [
+        704,
+        64,
+        846092
+      ],
+      [
+        704,
+        128,
+        846092
+      ],
+      [
+        704,
+        192,
+        846092
+      ],
+      [
+        704,
+        256,
+        846092
+      ],
+      [
+        704,
+        320,
+        846092
+      ],
+      [
+        704,
+        416,
+        846092
+      ],
+      [
+        704,
+        512,
+        846092
+      ],
+      [
+        1184,
+        10,
+        846092
+      ],
+      [
+        1184,
+        32,
+        846092
+      ],
+      [
+        1184,
+        64,
+        846092
+      ],
+      [
+        1184,
+        128,
+        846092
+      ],
+      [
+        1184,
+        192,
+        846092
+      ],
+      [
+        1184,
+        256,
+        846092
+      ],
+      [
+        1184,
+        320,
+        846092
+      ],
+      [
+        1184,
+        416,
+        846092
+      ],
+      [
+        1184,
+        512,
+        846092
+      ],
+      [
+        1184,
+        640,
+        846092
+      ],
+      [
+        1184,
+        768,
+        846092
+      ],
+      [
+        1184,
+        896,
+        846092
+      ],
+      [
+        352,
+        10,
+        846093
+      ],
+      [
+        352,
+        32,
+        846093
+      ],
+      [
+        352,
+        64,
+        846093
+      ],
+      [
+        352,
+        128,
+        846093
+      ],
+      [
+        352,
+        192,
+        846093
+      ],
+      [
+        352,
+        256,
+        846093
+      ],
+      [
+        704,
+        10,
+        846093
+      ],
+      [
+        704,
+        32,
+        846093
+      ],
+      [
+        704,
+        64,
+        846093
+      ],
+      [
+        704,
+        128,
+        846093
+      ],
+      [
+        704,
+        192,
+        846093
+      ],
+      [
+        704,
+        256,
+        846093
+      ],
+      [
+        704,
+        320,
+        846093
+      ],
+      [
+        704,
+        416,
+        846093
+      ],
+      [
+        704,
+        512,
+        846093
+      ],
+      [
+        1184,
+        10,
+        846093
+      ],
+      [
+        1184,
+        32,
+        846093
+      ],
+      [
+        1184,
+        64,
+        846093
+      ],
+      [
+        1184,
+        128,
+        846093
+      ],
+      [
+        1184,
+        192,
+        846093
+      ],
+      [
+        1184,
+        256,
+        846093
+      ],
+      [
+        1184,
+        320,
+        846093
+      ],
+      [
+        1184,
+        416,
+        846093
+      ],
+      [
+        1184,
+        512,
+        846093
+      ],
+      [
+        1184,
+        640,
+        846093
+      ],
+      [
+        1184,
+        768,
+        846093
+      ],
+      [
+        1184,
+        896,
+        846093
+      ]
+    ],
+    "freeze": "4a42ab21800fb57d1ebc8bcd71b58830862a6605905204c8329fce06fd3053f6",
+    "analysis_hashes": {
+      "scripts/split_ffn_response_report.py": "921415c8b5a43121986e9c5ea702b974c1fc4cb34f5be4143cdcbcbe50c491c1",
+      "tests/test_split_ffn_response.py": "bcc84bedd5cc262d2ff37cff1e73d49de65069bd5b3f16863d361964c5031389",
+      "docs/split-ffn-response-20261226-parts.csv": "521b3c89c5457fc669ffb3f8438dbed5554ffbea3a66cad203d7e43f65321fdf",
+      "docs/split-ffn-response-20261226-extra.csv": "78c28dfb09b048de4e3b291757d69d84c6046e32b1cf56d9ca68497005774ca0",
+      "docs/split-ffn-response-20261226-scores.csv": "95effe24a55a1cbcffab21fc5874978245f02395e971679ea3f7c7b286811236"
+    },
+    "replay": {
+      "identical": true,
+      "checksums": {
+        "check-parts.csv": "521b3c89c5457fc669ffb3f8438dbed5554ffbea3a66cad203d7e43f65321fdf",
+        "check-extra.csv": "78c28dfb09b048de4e3b291757d69d84c6046e32b1cf56d9ca68497005774ca0"
+      }
+    }
+  }
+}

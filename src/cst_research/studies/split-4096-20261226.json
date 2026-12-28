@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "id": "split-4096-20261226",
+  "title": "Constant 4096 versus 4D Atoms for Q/K and FFN",
+  "status": "COMPLETED",
+  "status_note": "All ten new runs verified, with 19 historical controls and separate first-update checks. The gradient statistic cleared its threshold at 4096 in each width. The Q/K prefix at width 256 narrowly missed the quality margin. FFN missed at all widths.",
+  "runner_entrypoint": "scripts/split_4096.py",
+  "protocol_source_path": "docs/split-4096-20261226.md",
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/a4096-20261226"
+  },
+  "protocol": {
+    "parent": "split-width-ada-20261226",
+    "prediction": "split-ffn-prediction-20261226",
+    "base_research_commit": "bb757f53939c0e0ee28167a31c849477c3105641",
+    "widths": [
+      256,
+      512,
+      1024
+    ],
+    "seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "atoms": 4096,
+    "steps": 7680,
+    "lambda_fixed": 1,
+    "rates": [
+      0.001,
+      0.0005,
+      0.00025
+    ],
+    "plan": [
+      {
+        "width": 256,
+        "arm": "qk",
+        "seed": 846007
+      },
+      {
+        "width": 256,
+        "arm": "ffn",
+        "seed": 846007
+      },
+      {
+        "width": 512,
+        "arm": "qk",
+        "seed": 846007
+      },
+      {
+        "width": 512,
+        "arm": "ffn",
+        "seed": 846007
+      },
+      {
+        "width": 512,
+        "arm": "qk",
+        "seed": 846008
+      },
+      {
+        "width": 256,
+        "arm": "qk",
+        "seed": 846008
+      },
+      {
+        "width": 256,
+        "arm": "qk",
+        "seed": 846009
+      },
+      {
+        "width": 512,
+        "arm": "qk",
+        "seed": 846009
+      },
+      {
+        "width": 1024,
+        "arm": "qk",
+        "seed": 846008
+      },
+      {
+        "width": 1024,
+        "arm": "qk",
+        "seed": 846009
+      }
+    ],
+    "source_hashes": {
+      "original": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "auto": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "explicit": "014c24290b7e7e6360b7a9770dd44555adbb2047f07c8a56687123ece838d252"
+    },
+    "wrapper_sha256": "06bc5d59efb2de7acf2f4c2ffde605f9f1fc30956389b2ebb410ef9e337c8b85",
+    "staging_sha256": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+    "launcher_sha256": "409100706f86734322b22788bf4bf42f2611d42799e3a849c4dd1769f7f0321f",
+    "prediction_sha256": "a3aa1a69398764800a9d092f67c679b3cec1074c39e4a0f8e8777d08f0ad812d",
+    "data": "WikiText-103 raw v1. Same train and two disjoint validation arrays as parent, no test. Exploratory reuse of validation.",
+    "runtime_boundary": "Original Adam, first transport only. Same runner and automatic or explicit FP32 spectral selector as the measured width study. Count and seed supplied in the wrapper.",
+    "timing": "Synchronized sampling through updates after 10 warmup steps, excludes evaluation. Allocator peaks include setup and in-training validation, before reload. Historical costs remain separate.",
+    "comparison": "For each width and both slices report final gap to Dense. Pass if both means <= +0.02 nats/byte. Q/K three seeds primary, one seed FFN exploratory. Compare 4096 to 4D, equal at D=1024. Reuse original seed 846007 at D=1024. First update check on CPU: weaker median retention >=0.32905757 in a projection pair. No early selection.",
+    "archives": {
+      "launch": "be6e9c1969864118604e931af7271542f66d89a9466d72cc0b21a14f0895ca32",
+      "measurements": "30dee14a227dec69a64506effc16824df1491f207f7fb8dfd5deb351a22bc462",
+      "reference_index": "bc092caba72ee6455705449fb3e2644b81f00679c72b2e676037a9841b1537c2",
+      "extra_index": "8cea6779595a0b4faf8c21657697215276e7453efcd8c8e216ca5cd5d60e38f8"
+    },
+    "analysis_hashes": {
+      "docs/split-4096-20261226-reference.csv": "0ec50b12047499db1801d5dce2c6eb8b7766c15fc677ce0506ba4949ee8a6811",
+      "docs/split-4096-20261226-measures.csv": "ce78ed4be08f401447396bda0c2f3a934ede903c9f5903e49a0d0ebb8ae8c3a7",
+      "docs/split-4096-20261226-centers.csv": "1795198fdf90050284a7d8aa69a4d1ad09a7d404fde806191f5a63730acf3f90",
+      "scripts/split_4096_centers.py": "a87859010ee0786d6b4aa20d477a06fea389e875fd471b29665e45121b1be235",
+      "scripts/split_4096_report.py": "549820e706b309c30a827567ea7a453816a4d69ee02c75b3bff6fcd0f28797eb",
+      "scripts/split_4096_decay.py": "751ed2f7b5a9de99f0a01e0eaa91747ccd95ea93a99059aeb0c5b74ae6d4ee09",
+      "scripts/split_4096_storage.py": "5384ddf67f222bd5db9f76190c9fb8ff042da1814b3f51bcee9204d00b693b15",
+      "docs/split-4096-20261226-storage.csv": "43633a21fba9a56c8106a6661ab21910d3f035edf2c91fe97260b3c3cb80475c"
+    },
+    "extra_checks": "After launch, isolated decay on the first CPU training batch and compared actual FP32 center storage with one round-to-nearest step on Ada. These checks, and numerical retention forecasts from the earlier 7D gradients, do not change the registered thresholds.",
+    "job": "a4096, rows 000 through 009. RTX 6000 Ada 49140 MiB, driver 570.86.15, PyTorch 2.9.1+cu128, Triton 3.5.1. FP32. No weight decay."
+  }
+}

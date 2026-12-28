@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "id": "split-ffn-factorial-20261226",
+  "title": "Isolate the FFN learning rate and movement penalty at fixed count",
+  "status": "COMPLETED",
+  "status_note": "20/20 new fits verified and matched. Both new seeds support the joint setting on both segments at 1024. None of the six joint fits at either width meet the full-Dense margin. Both Dense replays match.",
+  "runner_entrypoint": "scripts/split_ffn_matrix.py",
+  "protocol_source_path": "docs/split-ffn-factorial-20261226.md",
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/ffn-factorial-20261226"
+  },
+  "protocol": {
+    "parent": "split-ffn-lr-20261226",
+    "job": "fc26",
+    "base_research_commit": "73356f3b82ada2284123131e275f48574067f2f8",
+    "source_hashes": {
+      "scripts/run_split.py": "5e40516cafdbc80e2542eb06d48661cbb936c162a38f638cbf620692097332ed",
+      "scripts/split_models.py": "db1b2ff6cb1ba52f285912227265bedd5892b17c456e02537d41b91b09b7ee59",
+      "scripts/split_width.py": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+      "scripts/split_ffn_init.py": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "scripts/split_ffn_lr.py": "f30d842625672554881394673366fa5a13204fef3871962114f4f0a7356d2871",
+      "scripts/split_ffn_matrix.py": "be74890dda47ff2bbe4d894e48efd845579b643251f0d46f8bfdbeb74ad6b8ea",
+      "src/cst_research/studies/split-screen-20261225.json": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "src/cst_research/studies/split-width-ada-20261226.json": "c6c30a3fcf7878520fa9e30d46ee93cc01f591988fe5d635335783777653bed2"
+    },
+    "historical": {
+      "docs/split-ffn-lr-20261226-measures.csv": "51487c2b84f6b7ce1eb098ef22ab544bb9f0149b566037e0003a8979fdac0b31",
+      "docs/split-ffn-lr-20261226-controls.csv": "90f295e479be449702c1753aa1f5e3cda556a2c9abc436ed5e2cf017d72e21e3",
+      "docs/split-4096-20261226-reference.csv": "0ec50b12047499db1801d5dce2c6eb8b7766c15fc677ce0506ba4949ee8a6811",
+      "docs/split-4096-20261226-measures.csv": "ce78ed4be08f401447396bda0c2f3a934ede903c9f5903e49a0d0ebb8ae8c3a7"
+    },
+    "original": {
+      "original": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "auto": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "explicit": "014c24290b7e7e6360b7a9770dd44555adbb2047f07c8a56687123ece838d252"
+    },
+    "launcher": "7f8ac0ddaf42c29d48cf2edd71616a5ebe2c085dbfe462c6c394491cc6ca5910",
+    "data": "WikiText-103 raw v1. Same train and two disjoint validation arrays as parent, no test. Exploratory reuse of validation.",
+    "train_sha256": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+    "validation_sha256": "075d8d73a71e4f906da9da68236481ca13973328405c014ab7a06649093faa48",
+    "tail_sha256": "dde90b26183bb9942bab66e7790a14483a9a4071058fcf41539770675dad2242",
+    "runtime_boundary": "Unchanged FP32 explicit spectral training source. Private adapter splits the six FFN Atom tables and ordinary parameters in CSTAdam. First transport on, second off, no decay.",
+    "timing": "Synchronized sampling through updates after 10 warmup steps, excludes evaluation. Allocator peaks include setup and in-training validation, before reload. Historical costs remain separate.",
+    "steps": 7680,
+    "comparison": "Complete the 2 by 2 screen of the ordinary vs elevated FFN Atom rate and original vs weakened penalty at 4096 Atoms per projection. For s=D/256, lr ordinary is 0.001/s in every fit and Atom lr is that number or s^1.5 times it. Lambda is 1 or s^-1.5. Use seeds 846007-9 and widths 512,1024. Primary replication is the mean paired minus baseline on the two additional seeds at 1024. Require lower CE on both validation slices at 7680 steps, and report individual signs. Assess rate-only and penalty-only, paired minus each, and interaction CE(paired)-CE(rate only)-CE(penalty only)+CE(base) on both segments. Width 512 is a second test. Also report all-three means including the earlier seed with only the missing lambda-only fit added, and Dense +0.02 target on both segments. Historical Dense is the reference. A fresh matched Dense seed 846008 at each width checks reproducibility and timing and does not add a seed. Reset and zero FFN at final prefix, verify restoration. Exploratory validation re-use. No early ranking or tuning in this panel.",
+    "seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "plan": [
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "lambda_only",
+        "mult": 4,
+        "eta": 0.00025,
+        "penalty": 0.125
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "lambda_only",
+        "mult": 8,
+        "eta": 0.0005,
+        "penalty": 0.35355339059327373
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "dense",
+        "mult": 0,
+        "eta": 0,
+        "penalty": 0
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "paired",
+        "mult": 4,
+        "eta": 0.002,
+        "penalty": 0.125
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "base",
+        "mult": 4,
+        "eta": 0.00025,
+        "penalty": 1.0
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "eta_only",
+        "mult": 4,
+        "eta": 0.002,
+        "penalty": 1.0
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "lambda_only",
+        "mult": 4,
+        "eta": 0.00025,
+        "penalty": 0.125
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "paired",
+        "mult": 8,
+        "eta": 0.0014142135623730952,
+        "penalty": 0.35355339059327373
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "base",
+        "mult": 8,
+        "eta": 0.0005,
+        "penalty": 1.0
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "eta_only",
+        "mult": 8,
+        "eta": 0.0014142135623730952,
+        "penalty": 1.0
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "lambda_only",
+        "mult": 8,
+        "eta": 0.0005,
+        "penalty": 0.35355339059327373
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "lambda_only",
+        "mult": 8,
+        "eta": 0.0005,
+        "penalty": 0.35355339059327373
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "eta_only",
+        "mult": 8,
+        "eta": 0.0014142135623730952,
+        "penalty": 1.0
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "base",
+        "mult": 8,
+        "eta": 0.0005,
+        "penalty": 1.0
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "paired",
+        "mult": 8,
+        "eta": 0.0014142135623730952,
+        "penalty": 0.35355339059327373
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "lambda_only",
+        "mult": 4,
+        "eta": 0.00025,
+        "penalty": 0.125
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "eta_only",
+        "mult": 4,
+        "eta": 0.002,
+        "penalty": 1.0
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "base",
+        "mult": 4,
+        "eta": 0.00025,
+        "penalty": 1.0
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "paired",
+        "mult": 4,
+        "eta": 0.002,
+        "penalty": 0.125
+      }
+    ],
+    "archives": {
+      "launch": "6316c04e5fc330f80b1fd866aebd38d344849d8838e39047bf12324a6b639364",
+      "measurements": "fc2c32e4459635b569d5d5248eb841d4bcd5d81a9c7ccdcfb5b574d65ee4ff23"
+    },
+    "analysis_hashes": {
+      "scripts/split_ffn_matrix_report.py": "427d6bd2b31abb28ae2c638553c20011fe76ee9bee27a11d06f4b34925ac2e00",
+      "tests/test_split_ffn_matrix.py": "4559d11e186dfe57e3294ff261807e056e0e1b3d3396a7f58c0474d91c77286f",
+      "docs/split-ffn-factorial-20261226-measures.csv": "c0ac825c534e387aeec388262488c3919cf22ea9edffd419cb23308d3594493a",
+      "docs/split-ffn-factorial-20261226-contrasts.csv": "3aade2638a8af2b9027c2ba7a8062e9bee7ca9664bc0abb9bd232b8fe78c8946"
+    },
+    "environment": "RTX 6000 Ada 49140 MiB, driver 570.86.15, SM 8.9, PyTorch 2.9.1+cu128, Triton 3.5.1. CPU reference PyTorch 2.13.0."
+  }
+}

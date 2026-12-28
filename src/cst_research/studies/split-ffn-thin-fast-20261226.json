@@ -1,0 +1,349 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "6ee2858e460a61999913146c0bae96c5e0edb0a2",
+  "source_pull_request": "Local kernel/ffn-large-atoms-1226 study. No public pull request at registration.",
+  "id": "split-ffn-thin-fast-20261226",
+  "title": "Dense FFNs at the optimized Split Fourier parameter budgets",
+  "status": "COMPLETED",
+  "status_note": "All 36 thin Dense controls audited against fg26 CST fits and historical full Dense. CST had lower mean validation losses on both segments in 7 of 12 cells (26/36 seed pairs), including unanimous 3/3 seed wins at 56D and 112D across all three widths (D=256, 512, 1024) and 28D at D=1024. Thin Dense met the +0.02 full-Dense target in 0 of 12 cells.",
+  "runner_entrypoint": "scripts/split_ffn_thin.py",
+  "protocol_source_path": "docs/split-ffn-thin-fast-20261226.md",
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/ffn-thin-fast-20261226"
+  },
+  "protocol": {
+    "original": {
+      "original": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "auto": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "explicit": "014c24290b7e7e6360b7a9770dd44555adbb2047f07c8a56687123ece838d252"
+    },
+    "runtime": "f66a042598eba1c7101e1ff5eaca7832ccef1e5966c30fec8695de92bcf2341a",
+    "runner": "eb9368da29ca29336611e2e33f1130ba0d3e2a09594a78c1c367649d48bd3723",
+    "kernel": {
+      "job": "kg11",
+      "sha256": "295a09f830219a036486c360730122ce4f492e9c122071eaed37741284857db8",
+      "revision": "6ee2858e460a61999913146c0bae96c5e0edb0a2",
+      "precision": "FP32, TF32 off"
+    },
+    "data": "WikiText-103 raw v1. Same train and two disjoint validation arrays as parent, no test. Exploratory reuse of validation.",
+    "train_sha256": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+    "validation_sha256": "075d8d73a71e4f906da9da68236481ca13973328405c014ab7a06649093faa48",
+    "tail_sha256": "dde90b26183bb9942bab66e7790a14483a9a4071058fcf41539770675dad2242",
+    "timing": "Synchronized sampling through updates after 10 warmup steps, excludes evaluation. Allocator peaks include setup and in-training validation, before reload. Historical costs remain separate.",
+    "steps": 7680,
+    "seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "base_research_commit": "ea9468bb267dce824a6be9ef8bc3a8487593f781",
+    "parent": "split-ffn-fast-20261226",
+    "job": "tf26",
+    "parent_results_sha256": "342cd0d4778e5886e3141786ba8e2111cc3e059ff6ee0bb4c7ae71740edd1434",
+    "parent_launch_sha256": "fd5fe0a52ecfdb1439b1003450321709ee781beabd83e073cc2fbb5efc057b1f",
+    "plan": [
+      {
+        "width": 256,
+        "seed": 846007,
+        "rule": "4096",
+        "hidden": 80,
+        "atoms_matched": 4096
+      },
+      {
+        "width": 256,
+        "seed": 846007,
+        "rule": "28D",
+        "hidden": 140,
+        "atoms_matched": 7168
+      },
+      {
+        "width": 256,
+        "seed": 846007,
+        "rule": "56D",
+        "hidden": 280,
+        "atoms_matched": 14336
+      },
+      {
+        "width": 256,
+        "seed": 846007,
+        "rule": "112D",
+        "hidden": 560,
+        "atoms_matched": 28672
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "4096",
+        "hidden": 40,
+        "atoms_matched": 4096
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "28D",
+        "hidden": 140,
+        "atoms_matched": 14336
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "56D",
+        "hidden": 280,
+        "atoms_matched": 28672
+      },
+      {
+        "width": 512,
+        "seed": 846007,
+        "rule": "112D",
+        "hidden": 560,
+        "atoms_matched": 57344
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "4096",
+        "hidden": 20,
+        "atoms_matched": 4096
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "28D",
+        "hidden": 140,
+        "atoms_matched": 28672
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "56D",
+        "hidden": 280,
+        "atoms_matched": 57344
+      },
+      {
+        "width": 1024,
+        "seed": 846007,
+        "rule": "112D",
+        "hidden": 560,
+        "atoms_matched": 114688
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "28D",
+        "hidden": 140,
+        "atoms_matched": 14336
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "56D",
+        "hidden": 280,
+        "atoms_matched": 28672
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "112D",
+        "hidden": 560,
+        "atoms_matched": 57344
+      },
+      {
+        "width": 512,
+        "seed": 846008,
+        "rule": "4096",
+        "hidden": 40,
+        "atoms_matched": 4096
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "28D",
+        "hidden": 140,
+        "atoms_matched": 28672
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "56D",
+        "hidden": 280,
+        "atoms_matched": 57344
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "112D",
+        "hidden": 560,
+        "atoms_matched": 114688
+      },
+      {
+        "width": 1024,
+        "seed": 846008,
+        "rule": "4096",
+        "hidden": 20,
+        "atoms_matched": 4096
+      },
+      {
+        "width": 256,
+        "seed": 846008,
+        "rule": "28D",
+        "hidden": 140,
+        "atoms_matched": 7168
+      },
+      {
+        "width": 256,
+        "seed": 846008,
+        "rule": "56D",
+        "hidden": 280,
+        "atoms_matched": 14336
+      },
+      {
+        "width": 256,
+        "seed": 846008,
+        "rule": "112D",
+        "hidden": 560,
+        "atoms_matched": 28672
+      },
+      {
+        "width": 256,
+        "seed": 846008,
+        "rule": "4096",
+        "hidden": 80,
+        "atoms_matched": 4096
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "56D",
+        "hidden": 280,
+        "atoms_matched": 57344
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "112D",
+        "hidden": 560,
+        "atoms_matched": 114688
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "4096",
+        "hidden": 20,
+        "atoms_matched": 4096
+      },
+      {
+        "width": 1024,
+        "seed": 846009,
+        "rule": "28D",
+        "hidden": 140,
+        "atoms_matched": 28672
+      },
+      {
+        "width": 256,
+        "seed": 846009,
+        "rule": "56D",
+        "hidden": 280,
+        "atoms_matched": 14336
+      },
+      {
+        "width": 256,
+        "seed": 846009,
+        "rule": "112D",
+        "hidden": 560,
+        "atoms_matched": 28672
+      },
+      {
+        "width": 256,
+        "seed": 846009,
+        "rule": "4096",
+        "hidden": 80,
+        "atoms_matched": 4096
+      },
+      {
+        "width": 256,
+        "seed": 846009,
+        "rule": "28D",
+        "hidden": 140,
+        "atoms_matched": 7168
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "56D",
+        "hidden": 280,
+        "atoms_matched": 28672
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "112D",
+        "hidden": 560,
+        "atoms_matched": 57344
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "4096",
+        "hidden": 40,
+        "atoms_matched": 4096
+      },
+      {
+        "width": 512,
+        "seed": 846009,
+        "rule": "28D",
+        "hidden": 140,
+        "atoms_matched": 14336
+      }
+    ],
+    "launcher": "a1ca287e795585db91ff95ee6c80c370d9ba0dd430225279fb89ff55dd8a01d9",
+    "before": "17d46bc354e6f9bb3f5f62c839e1165a6d7ba4935960d70c6fdcf39f35aeb65c",
+    "source_hashes": {
+      "scripts/run_split.py": "5e40516cafdbc80e2542eb06d48661cbb936c162a38f638cbf620692097332ed",
+      "scripts/split_models.py": "db1b2ff6cb1ba52f285912227265bedd5892b17c456e02537d41b91b09b7ee59",
+      "scripts/split_width.py": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+      "scripts/split_ffn_init.py": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "scripts/split_ffn_lr.py": "f30d842625672554881394673366fa5a13204fef3871962114f4f0a7356d2871",
+      "scripts/split_ffn_matrix.py": "be74890dda47ff2bbe4d894e48efd845579b643251f0d46f8bfdbeb74ad6b8ea",
+      "src/cst_research/studies/split-screen-20261225.json": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "src/cst_research/studies/split-width-ada-20261226.json": "c6c30a3fcf7878520fa9e30d46ee93cc01f591988fe5d635335783777653bed2",
+      "scripts/split_ffn_fast.py": "b162c48ed56846d4b08d8e5d7cb67be7ae721f6bedda22e773cc7ac19eff3c40",
+      "scripts/split_ffn_thin.py": "42d68f610786828715b92fc78c8cf345f9643296934ab8af453d87f18ae33d0a"
+    },
+    "historical": {
+      "docs/split-4096-20261226-reference.csv": "0ec50b12047499db1801d5dce2c6eb8b7766c15fc677ce0506ba4949ee8a6811",
+      "docs/split-ffn-fast-20261226-measures.csv": "c1f769796b834e1c0ac70c41867774a69e63e74cb7d22686a3ee7346c79c7e2b",
+      "docs/split-ffn-fast-20261226-gaps.csv": "5a4912f79ac32f6702b9de0208cc284cc08e3013faacea6cbec41d9f7eec82f7",
+      "docs/split-ffn-fast-20261226-thresholds.csv": "0b02dd503a6c94fe571a4441285fe216e17405489c65bbef9ec3ff05ca9e5036"
+    },
+    "analysis_hashes": {
+      "scripts/split_ffn_thin_report.py": "2c2b19e78b9ebb9a06764c8ed558048895a938f308306a12e7545dbfa77b377c",
+      "scripts/split_ffn_budget.py": "5c27ff2dd358a3efca52af156b78b07050c4ae5935ebf7bcfdde2a25f667ebdf",
+      "scripts/split_ffn_matrix_report.py": "427d6bd2b31abb28ae2c638553c20011fe76ee9bee27a11d06f4b34925ac2e00",
+      "scripts/split_4096_report.py": "549820e706b309c30a827567ea7a453816a4d69ee02c75b3bff6fcd0f28797eb",
+      "scripts/split_ffn_transfer.py": "907038f926398f781a80a0e674ceb8a05c95d57d98d52ffefcd411bb7477b9b2",
+      "scripts/split_ffn_grid_probe.py": "32b10d786dabfdc49a68a49ebd783dc37f14a557a89559a13efca562c807bb1f"
+    },
+    "comparison": "This transfers the 36-fit thin Dense design of the earlier unlaunched draft to the independent, retained-weight fg26 study. The count-to-width rule, order, settings and decision rules were fixed before training this control. The parent change was made after the earlier spectral study stopped and while fg26 was training. Use the complete audited fg26 measurements only for CST, with the original historical full Dense reference. Never pool spectral and retained results.\n\nFor D in {256, 512, 1024}, use A in {4096, 28D, 56D, 112D} per projection and seeds 846007, 846008, 846009. For A=mD, six five-coordinate Atom tables contain 30mD scalars. Match this with six bias-free dense matrices and hidden width h=5m, giving 6hD scalars. Initialize the original fourfold decoder on CPU first. Keep all non-FFN parameters and replace each FFN projection using the original per-site seed with standard PyTorch Linear initialization. The FFN shapes and values differ between representations. Match the training array, sequence order and both validation segments. Train 7,680 updates per model with Adam at 0.001*256/D and zero weight decay. No outcome-based selection or stopping.\n\nFor each of the 12 width-by-budget cells report all three paired differences in final validation cross-entropy (CST minus thin Dense) and both segment means. Two strictly negative means favor CST, two strictly positive means favor thin Dense, and ties or differing signs are mixed. Report the number of seeds favoring each arm on both segments. A consistent direction for one budget requires the same strict direction at all three widths. Also report thin Dense minus historical full Dense and require both means to be at most +0.02 nats per byte to meet that target. Reused validation and three seeds limit inference. Architecture, FFN initialization and optimizer treatment change together. Timing across separate jobs is descriptive. The comparison does not establish a universal optimum or a hardware speed advantage.",
+    "hidden_rule": "h = 5 A / D. Six bias-free matrices in three blocks.",
+    "runtime_boundary": "Use the same retained-weight runner source and runtime as fg26. The pinned thin builder replaces only FFN projections with standard PyTorch Linear layers. No CST sites execute. Standard Adam, no decay."
+  },
+  "execution": {
+    "archives": {
+      "launch": "370f9c54762a3ea5ea11966515ad0c734464dadc9e5bb07913ee3ba3ff4b8ef8",
+      "measurements": "0ec4c56c31879882d84216b75758b15e7cd629ef1c5d5e8e689b48ffcd7a20c6"
+    },
+    "job": "tf26",
+    "files": {
+      "docs/split-ffn-thin-fast-20261226-measures.csv": "4ca49a41500611d87772d67881e27f97035976e61436ed1add531516ac8aacf5",
+      "docs/split-ffn-thin-fast-20261226-contrasts.csv": "5c1c25feeb15795595f19c80bfefffe4ea009faeae073f84834e9a9d5ca582bb",
+      "docs/split-ffn-thin-fast-20261226-summary.csv": "abd53fc89cec09a741eb4d50baf15923195dcf23fa981474d239e55067daa57b",
+      "docs/split-ffn-thin-fast-20261226-directions.csv": "26fc02f1865f7869377048fd0266aab6de93e3e0a52d66025431afdc4dbb6700",
+      "docs/split-ffn-thin-fast-20261226.md": "03a38b734ab7fa7fc6fc69b9307700f49b8c0b23f2b5ae5056ecaaab0b303303",
+      "docs/split-ffn-thin-fast-20261226.ja.md": "7fcebbe828af63fa694ce267dc674bc18d1bd8c174ae866901d7ef767088fbe7"
+    },
+    "environment": "RTX 6000 Ada 49140 MiB, driver 570.86.15, SM 8.9, PyTorch 2.9.1+cu128, Triton 3.5.1."
+  }
+}

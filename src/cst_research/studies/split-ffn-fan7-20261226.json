@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "id": "split-ffn-fan7-20261226",
+  "title": "Training a Split Fourier FFN with seven Atoms per output at fixed parameter count",
+  "status": "COMPLETED",
+  "status_note": "Six verified RTX 6000 Ada fits. Mean fan7 minus equal CE was -0.001108 on the prefix and +0.000379 on the remaining slice. Neither allocation reached the +0.02 Dense margin. The first-update diagnostic was added after launch.",
+  "source_repository": "https://github.com/takumiecd/torchcst",
+  "source_commit": "f3cac41d50d5336900792eda7d6dc58d57a840c7",
+  "source_pull_request": "https://github.com/takumiecd/torchcst/pull/190",
+  "runner_entrypoint": "scripts/split_ffn_fan7.py",
+  "protocol_source_path": "docs/split-ffn-fan7-20261226.md",
+  "protocol": {
+    "parent": "split-ffn-start-scale-20261226",
+    "reference": "split-ffn-count-20261226",
+    "base_research_commit": "516f5958c4baf73fa29b62c9eb44ead569ed0be4",
+    "width": 256,
+    "steps": 7680,
+    "seeds": [
+      846007,
+      846008,
+      846009
+    ],
+    "cases": {
+      "fan7": [
+        7168,
+        1792
+      ],
+      "equal": [
+        4480,
+        4480
+      ]
+    },
+    "total_fits": 6,
+    "comparison": "Paired final validation CE in nats per byte. Compare fan7 minus equal at identical total budget. Report both means, signs per seed, time and peak memory. A consistent mean improvement requires a negative difference on both disjoint validation slices. Use the original +0.02 mean gap on both slices as a separate Dense screen. Exploratory only.",
+    "primary": "Per block, 28D expansion and 7D contraction against 17.5D on each side. Alternate order within seed. Use all three FFNs. Keep the previously tuned Atom rate 0.016 and penalty 1/64, first transport only, ordinary Adam at 0.001 and balanced initialization.",
+    "data": "WikiText-103 raw v1, 24 x 64 targets per update. Same input hashes as split-screen-20261225 and split-width-ada-20261226. Validation prefix 131072 and disjoint tail 1015808. No test data.",
+    "runtime_boundary": "Unchanged public CSTAdam and Split Fourier operators, internal AUTO FP32 selector. Local factory changes only the requested Atom counts. Same parent batch order and shared initial weights. No test split.",
+    "timing": "Synchronized complete eager steps excluding 10 warm-up updates and validation. Setup includes initial validation. CUDA allocator peaks through in-training evaluation, excluding checkpoint replay.",
+    "source_hashes": {
+      "runtime": "0ed608bfa3e03d6de6ba4554eec96164ed4e7d0e9f7ac9cbf9722732f1f6dc95",
+      "runner": "b0be5d0ef3d254ee97612b615a8656eee87c9d42d04d3c68112aeac46a122bb3",
+      "protocol": "7d229c9d21b63d7b138115a7b8ec7426ae2ae02c01937e0b06bfa175a3d98ce2",
+      "consumer": "bb5432b19861f07801b153738445c4b6a827f9821d7ef3e7459858bfdfa42175",
+      "grouped_adam": "5a82e9738082cd75ecf0201c2b3011c641600f94447cb0fe5f68e95938f3c6ff",
+      "tail_code": "42efc2fdb25cdf1c08dd7c01cb622613a9d845fc59d8973fcde08d2caebd39ac",
+      "allocation": "dd7dc619d7a537ca6f5e9b7a2b84db63575256ebf6d44fa8f087059bdd0bed3a"
+    },
+    "reference_measures_sha256": "58d610aef793d26f2f46879becd510dc502efa6a5ffee0f757a38cd38c91c5ad",
+    "measurements_sha256": "c3400750f4e63f8be969a119ee3380e13a917e9210ce778f6a2f3e3984f38145",
+    "archives_sha256": {
+      "fan7pair.tar.gz": "c77ab7e7c3a547c7aedc878b5638b5f379fc6fcd2bb1792e315989e22b185d5b",
+      "fan7results.tar.gz": "340f6fbf469f01ab67b0ed71b4dd6cff644d9aedf8dc8b23f2c652dd41c90d71",
+      "pair.sh": "7ab0a598b3bc9d4fb90e8b75ef7b4f3aa15e0308ee7cd5f57445c7ac721f7096",
+      "fan7pair.log": "e28c460d745ec26423903ed3f72623da100bc6b7f551572766dabbbbc5f5f554"
+    },
+    "probe_sha256": "3ba6b7ddecc53983489ae96a526348af6505174dcdec92dbd2a1065c229fc781",
+    "probe_code_sha256": "52754814a930c4e6b1ed36254749a5736474993598dd11bc96a7a543bf5a4c50",
+    "post_hoc": "CPU replay updating the FFN only on the first training batch, then evaluating subsets of the joint proposal on the disjoint next training batch. Target-weighted validation CE, secondary segments and per-side count contrasts are descriptive. None changed training.",
+    "data_hashes": {
+      "train": "37fec4155cbd4591bf4155af89aa2caebf5b73e4e86e83bce13e90a4ae18b174",
+      "validation": "075d8d73a71e4f906da9da68236481ca13973328405c014ab7a06649093faa48",
+      "tail": "dde90b26183bb9942bab66e7790a14483a9a4071058fcf41539770675dad2242"
+    }
+  },
+  "evidence": {
+    "root_env": "CST_RESEARCH_EVIDENCE_ROOT",
+    "relative_path": "split-screen-20261225/ada/scale/fan7pair-20261226"
+  }
+}
