@@ -386,7 +386,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--lr", type=float, default=3e-4)
     p.add_argument("--min-lr-ratio", type=float, default=0.1)
     p.add_argument("--weight-decay", type=float, default=0.1)
-    p.add_argument("--ordinary-optimizer", choices=["adamw", "adamw8bit"], default="adamw")
+    p.add_argument("--ordinary-optimizer", choices=["adamw", "adamw8bit", "cpu_fp32_adamw"], default="adamw")
     p.add_argument("--dense-param-dtype", choices=["float32", "bfloat16"], default="float32")
     p.add_argument("--lr-rule", choices=["density", "legacy_ffn"], default="density")
     p.add_argument("--cst-lr-scale", type=float, default=1.0)

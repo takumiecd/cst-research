@@ -532,6 +532,107 @@ def parameter_summary(cfg: ModelConfig, model: ModernAllCSTLLM | None = None) ->
     }
 
 
+class OffloadFP32AdamW:
+    """CPU-offloaded exact FP32 master-weight AdamW for large BF16 Dense controls.
+
+    Keeps FP32 master weights and (m, v) moments in host RAM while executing
+    forward/backward on GPU in BF16, updating one tensor at a time to avoid
+    simultaneous full-model FP32 gradient allocation.
+    """
+
+    def __init__(
+        self,
+        param_groups: list[dict[str, Any]],
+        betas: tuple[float, float] = (0.9, 0.95),
+        eps: float = 1e-8,
+    ):
+        self.betas = betas
+        self.eps = eps
+        self.param_groups: list[dict[str, Any]] = []
+        self._state: dict[int, dict[str, Any]] = {}
+        for g in param_groups:
+            group = {
+                "params": list(g["params"]),
+                "lr": float(g["lr"]),
+                "weight_decay": float(g.get("weight_decay", 0.0)),
+            }
+            self.param_groups.append(group)
+            for p in group["params"]:
+                self._state[id(p)] = {
+                    "step": 0,
+                    "master": p.detach().to(device="cpu", dtype=torch.float32).clone(),
+                    "m": torch.zeros(p.shape, device="cpu", dtype=torch.float32),
+                    "v": torch.zeros(p.shape, device="cpu", dtype=torch.float32),
+                }
+
+    def zero_grad(self, set_to_none: bool = True) -> None:
+        for group in self.param_groups:
+            for p in group["params"]:
+                if set_to_none:
+                    p.grad = None
+                elif p.grad is not None:
+                    p.grad.zero_()
+
+    @torch.no_grad()
+    def step(self) -> None:
+        b1, b2 = self.betas
+        eps = self.eps
+        for group in self.param_groups:
+            lr = float(group["lr"])
+            wd = float(group["weight_decay"])
+            for p in group["params"]:
+                if p.grad is None:
+                    continue
+                st = self._state[id(p)]
+                st["step"] += 1
+                t = st["step"]
+                grad = p.grad.detach().to(device="cpu", dtype=torch.float32)
+                p.grad = None
+                master = st["master"]
+                m = st["m"]
+                v = st["v"]
+                if wd != 0.0:
+                    master.mul_(1.0 - lr * wd)
+                m.mul_(b1).add_(grad, alpha=1.0 - b1)
+                v.mul_(b2).addcmul_(grad, grad, value=1.0 - b2)
+                bc1 = 1.0 - b1**t
+                bc2 = 1.0 - b2**t
+                step_size = lr / bc1
+                denom = (v.sqrt() / math.sqrt(bc2)).add_(eps)
+                master.addcdiv_(m, denom, value=-step_size)
+                p.data.copy_(master.to(dtype=p.dtype), non_blocking=False)
+
+    def state_dict(self) -> dict[str, Any]:
+        groups_out = []
+        states_out = []
+        for g in self.param_groups:
+            groups_out.append({"lr": g["lr"], "weight_decay": g["weight_decay"], "count": len(g["params"])})
+            for p in g["params"]:
+                st = self._state[id(p)]
+                states_out.append({
+                    "step": st["step"],
+                    "master": st["master"],
+                    "m": st["m"],
+                    "v": st["v"],
+                })
+        return {"betas": self.betas, "eps": self.eps, "groups": groups_out, "states": states_out}
+
+    def load_state_dict(self, state: dict[str, Any]) -> None:
+        idx = 0
+        for g, gs in zip(self.param_groups, state["groups"], strict=True):
+            g["lr"] = float(gs["lr"])
+            g["weight_decay"] = float(gs["weight_decay"])
+            for p in g["params"]:
+                src = state["states"][idx]
+                st = self._state[id(p)]
+                st["step"] = int(src["step"])
+                st["master"].copy_(src["master"])
+                st["m"].copy_(src["m"])
+                st["v"].copy_(src["v"])
+                p.data.copy_(st["master"].to(dtype=p.dtype))
+                idx += 1
+
+
 class MultiOptimizer:
     """Coordinated AdamW (dense/embed/norm) + per-role CSTAdam (FFN / Attention)."""
 
@@ -639,6 +740,8 @@ def build_optimizers(
                 import bitsandbytes as bnb
 
                 opt_ord = bnb.optim.AdamW8bit(ordinary_groups, betas=betas)
+            elif ordinary_optimizer == "cpu_fp32_adamw":
+                opt_ord = OffloadFP32AdamW(ordinary_groups, betas=betas)
             else:
                 raise ValueError(f"unknown ordinary_optimizer {ordinary_optimizer!r}")
             entries.append(("ordinary", opt_ord, ordinary_base_lrs))
