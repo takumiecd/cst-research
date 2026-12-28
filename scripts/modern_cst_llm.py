@@ -538,6 +538,7 @@ def build_optimizers(
     ffn_lr_scale: float = 1.0,
     attn_lr_scale: float = 1.0,
     penalty_scale: float = 1.0,
+    ordinary_optimizer: str = "adamw",
 ) -> tuple[MultiOptimizer, dict[str, Any]]:
     """Build decoupled AdamW (ordinary) + CSTAdam (FFN & Attn atoms) optimizers."""
     from torchcst import CSTAdam
@@ -573,7 +574,11 @@ def build_optimizers(
             nodecay_params.append(p)
 
     entries: list[tuple[str, torch.optim.Optimizer, list[float]]] = []
-    meta: dict[str, Any] = {"base_lr": base_lr, "weight_decay": weight_decay}
+    meta: dict[str, Any] = {
+        "base_lr": base_lr,
+        "weight_decay": weight_decay,
+        "ordinary_optimizer": ordinary_optimizer,
+    }
 
     ordinary_groups = []
     ordinary_base_lrs = []
@@ -584,7 +589,14 @@ def build_optimizers(
         ordinary_groups.append({"params": nodecay_params, "lr": base_lr, "weight_decay": 0.0})
         ordinary_base_lrs.append(base_lr)
     if ordinary_groups:
-        opt_ord = torch.optim.AdamW(ordinary_groups, betas=betas)
+        if ordinary_optimizer == "adamw":
+            opt_ord = torch.optim.AdamW(ordinary_groups, betas=betas)
+        elif ordinary_optimizer == "adamw8bit":
+            import bitsandbytes as bnb
+
+            opt_ord = bnb.optim.AdamW8bit(ordinary_groups, betas=betas)
+        else:
+            raise ValueError(f"unknown ordinary_optimizer {ordinary_optimizer!r}")
         entries.append(("ordinary", opt_ord, ordinary_base_lrs))
 
     if ffn_atom_params:
