@@ -20,6 +20,25 @@ class ModernCSTLLMFormulaTests(unittest.TestCase):
                 self.assertAlmostEqual(eta, ref_eta, places=12)
                 self.assertAlmostEqual(pen, ref_pen, places=12)
 
+    def test_density_law_width_invariance_and_dense_limit(self) -> None:
+        # 1. Under muP (base_lr = lr0 / D) and linear atoms A = m * D on (c_o*D x c_i*D),
+        #    eta_CST is strictly invariant to width D and role-free!
+        lr0 = 0.3072
+        for c_o, c_i, m in ((1, 1, 28), (3, 1, 112), (4, 1, 112), (1, 4, 112)):
+            etas = []
+            for d in (512, 1024, 2048, 4096):
+                no, ni, atoms = c_o * d, c_i * d, m * d
+                a0 = math.sqrt(no / (3.0 * atoms))
+                eta, lam, rho = llm.density_layer_hyperparams(no, ni, atoms, a0, lr0 / d)
+                self.assertAlmostEqual(eta * lam, llm.KAPPA_0 * math.sqrt(rho), places=14)
+                etas.append(eta)
+            for e in etas[1:]:
+                self.assertAlmostEqual(e, etas[0], places=12)
+        # 2. Full-dense limit rho -> 1, |a0| -> 0 recovers ordinary Dense base_lr.
+        eta_dense_lim, _, rho_lim = llm.density_layer_hyperparams(4096, 4096, 4096 * 4096, 1e-4, 3e-4)
+        self.assertAlmostEqual(rho_lim, 1.0, places=12)
+        self.assertAlmostEqual(eta_dense_lim, 3e-4, places=6)
+
     def test_ladder_presets_show_linear_vs_quadratic_scaling(self) -> None:
         summaries = {}
         for preset in ("pilot1024", "ladder2b", "ladder4b", "flagship8b"):
@@ -102,14 +121,11 @@ class ModernCSTLLMRuntimeTests(unittest.TestCase):
                     opt_meta = summary["optimizer"]
                     mlp_sites = 3 if mlp_type == "swiglu" else 2
                     if arm == "dense":
-                        self.assertNotIn("cst_ffn", opt_meta)
-                        self.assertNotIn("cst_attn", opt_meta)
+                        self.assertNotIn("cst_groups", opt_meta)
                     elif arm == "ffn":
-                        self.assertEqual(opt_meta["cst_ffn"]["tensors"], 2 * mlp_sites)
-                        self.assertNotIn("cst_attn", opt_meta)
+                        self.assertEqual(opt_meta["cst_tensors"], 2 * mlp_sites)
                     else:
-                        self.assertEqual(opt_meta["cst_ffn"]["tensors"], 2 * mlp_sites)
-                        self.assertEqual(opt_meta["cst_attn"]["tensors"], 2 * 4)
+                        self.assertEqual(opt_meta["cst_tensors"], 2 * (mlp_sites + 4))
                     ckpt = out / "latest.pt"
                     self.assertTrue(ckpt.is_file())
 

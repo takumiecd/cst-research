@@ -29,6 +29,8 @@ TRANSFER_B = 0.7056169864999123
 TRANSFER_C = 0.017175278189466237
 TRANSFER_ANCHOR = 112 * 256
 TRANSFER_K0 = 0.008 / 64.0
+# Universal density-law penalty constant anchored to fw26: K = KAPPA_0 * sqrt(rho).
+KAPPA_0 = TRANSFER_K0 / math.sqrt(112.0 / (4.0 * 256.0))
 
 # Ladder presets: every projection dimension >= 512 and divisible by 64,
 # hitting 1-pass SMEM pruned FFTs on Ada (SM89) and Blackwell (SM120a).
@@ -173,10 +175,41 @@ def transfer_product(d: int, m: int | float) -> float:
 
 
 def atom_hyperparams(d: int, m: int | float, lr_scale: float = 1.0) -> tuple[float, float]:
-    """Return (eta_atom, movement_penalty) from the width-invariant transfer law."""
+    """Legacy FFN-anchored (eta_atom, movement_penalty) from split-ffn-transfer-20261226."""
     base_eta = TRANSFER_TARGET / transfer_h(m)
-    penalty = transfer_product(d, m) / base_eta
-    return base_eta * lr_scale, penalty
+    eta = base_eta * lr_scale
+    penalty = transfer_product(d, m) / eta
+    return eta, penalty
+
+
+def density_layer_hyperparams(
+    out_features: int,
+    in_features: int,
+    atoms: int,
+    mean_abs_amp: float,
+    base_lr: float,
+    *,
+    lr_scale: float = 1.0,
+    penalty_scale: float = 1.0,
+) -> tuple[float, float, float]:
+    """Zero-free-parameter, role-agnostic CSTAdam law (Proposition 8).
+
+    Depends solely on a layer's shape (out_features, in_features, atoms), its
+    initial mean amplitude magnitude |a|, and the ordinary Dense learning rate:
+      rho = atoms / (out_features * in_features)
+      eta = (base_lr / (rho * (1 + 4 * mean_abs_amp))) * lr_scale
+      K   = KAPPA_0 * sqrt(rho) * penalty_scale
+      lam = K / eta
+    """
+    if out_features <= 0 or in_features <= 0 or atoms <= 0:
+        raise ValueError("out_features, in_features, and atoms must be positive")
+    if base_lr <= 0:
+        raise ValueError("base_lr must be positive")
+    rho = float(atoms) / float(out_features * in_features)
+    eta = (float(base_lr) / (rho * (1.0 + 4.0 * float(mean_abs_amp)))) * float(lr_scale)
+    k_prod = KAPPA_0 * math.sqrt(rho) * float(penalty_scale)
+    lam = k_prod / eta
+    return eta, lam, rho
 
 
 def resolve_selector(plan_name: str, no: int, ni: int, device: str):
@@ -284,7 +317,10 @@ def _make_linear(
 
     if not use_cst:
         layer = nn.Linear(in_features, out_features, bias=False, dtype=torch.float32)
-        nn.init.normal_(layer.weight, mean=0.0, std=0.02 * residual_scale)
+        # Match CSTLinear's width-consistent Frobenius norm ||W||_F^2 = n_o / 3
+        # (std = 1 / sqrt(3 * in_features)) so Dense controls stay muP-stable through 8B.
+        fan_in_std = 1.0 / math.sqrt(3.0 * in_features)
+        nn.init.normal_(layer.weight, mean=0.0, std=fan_in_std * residual_scale)
         return layer, 0
 
     from torchcst import CSTLinear, chart_presets, kernels
@@ -536,18 +572,113 @@ def build_optimizers(
     weight_decay: float = 0.1,
     betas: tuple[float, float] = (0.9, 0.95),
     cst_beta2: float | None = None,
+    lr_rule: str = "density",
+    cst_lr_scale: float = 1.0,
     ffn_lr_scale: float = 1.0,
     attn_lr_scale: float = 1.0,
     penalty_scale: float = 1.0,
     ordinary_optimizer: str = "adamw",
 ) -> tuple[MultiOptimizer, dict[str, Any]]:
-    """Build decoupled AdamW (ordinary) + CSTAdam (FFN & Attn atoms) optimizers."""
+    """Build decoupled AdamW (ordinary) + CSTAdam optimizers.
+
+    When lr_rule == 'density' (default), every CSTLinear module receives its own
+    role-agnostic, zero-free-parameter (eta, movement_penalty) purely from its
+    matrix shape (out_features, in_features, atoms), initial mean |a|, and base_lr
+    (Proposition 8). When lr_rule == 'legacy_ffn', uses the historical FFN-anchored
+    two-point rule for replay comparisons.
+    """
     from torchcst import CSTAdam
 
     cfg = model.cfg
     cst_betas = (betas[0], betas[1] if cst_beta2 is None else cst_beta2)
     decay_params: list[nn.Parameter] = []
     nodecay_params: list[nn.Parameter] = []
+
+    cst_param_to_mod: dict[int, nn.Module] = {}
+    for mod in model.modules():
+        if hasattr(mod, "atoms") and hasattr(mod.atoms, "p") and hasattr(mod, "out_features"):
+            cst_param_to_mod[id(mod.atoms.p)] = mod
+
+    entries: list[tuple[str, torch.optim.Optimizer, list[float]]] = []
+    meta: dict[str, Any] = {
+        "base_lr": base_lr,
+        "weight_decay": weight_decay,
+        "ordinary_optimizer": ordinary_optimizer,
+        "lr_rule": lr_rule,
+    }
+
+    if lr_rule == "density":
+        # Purely shape-local grouping: zero knowledge of layer roles.
+        buckets: dict[tuple[int, int, int, float], list[nn.Parameter]] = {}
+        for name, p in model.named_parameters():
+            if not p.requires_grad:
+                continue
+            mod = cst_param_to_mod.get(id(p))
+            if mod is not None:
+                no, ni = int(mod.out_features), int(mod.in_features)
+                atoms = int(p.shape[0])
+                mean_amp = round(float(p[:, 0].detach().abs().mean().item()), 5)
+                buckets.setdefault((no, ni, atoms, mean_amp), []).append(p)
+            elif p.ndim >= 2 and "embed" not in name and "lm_head" not in name:
+                decay_params.append(p)
+            else:
+                nodecay_params.append(p)
+
+        ordinary_groups = []
+        ordinary_base_lrs = []
+        if decay_params:
+            ordinary_groups.append({"params": decay_params, "lr": base_lr, "weight_decay": weight_decay})
+            ordinary_base_lrs.append(base_lr)
+        if nodecay_params:
+            ordinary_groups.append({"params": nodecay_params, "lr": base_lr, "weight_decay": 0.0})
+            ordinary_base_lrs.append(base_lr)
+        if ordinary_groups:
+            if ordinary_optimizer == "adamw":
+                opt_ord = torch.optim.AdamW(ordinary_groups, betas=betas)
+            elif ordinary_optimizer == "adamw8bit":
+                import bitsandbytes as bnb
+
+                opt_ord = bnb.optim.AdamW8bit(ordinary_groups, betas=betas)
+            else:
+                raise ValueError(f"unknown ordinary_optimizer {ordinary_optimizer!r}")
+            entries.append(("ordinary", opt_ord, ordinary_base_lrs))
+
+        cst_groups_meta: dict[str, Any] = {}
+        for idx, ((no, ni, atoms, mean_amp), params) in enumerate(sorted(buckets.items())):
+            eta, lam, rho = density_layer_hyperparams(
+                no, ni, atoms, mean_amp, base_lr,
+                lr_scale=cst_lr_scale,
+                penalty_scale=penalty_scale,
+            )
+            key = f"cst_{no}x{ni}_a{atoms}_g{idx}"
+            opt_cst = CSTAdam(
+                [{"params": params, "lr": eta, "weight_decay": 0.0}],
+                model=model,
+                lr=eta,
+                betas=cst_betas,
+                movement_penalty=lam,
+                transport_first=True,
+                transport_second=False,
+            )
+            entries.append((key, opt_cst, [eta]))
+            cst_groups_meta[key] = {
+                "shape": [no, ni],
+                "atoms": atoms,
+                "rho": rho,
+                "mean_abs_amp": mean_amp,
+                "eta": eta,
+                "movement_penalty": lam,
+                "tensors": len(params),
+                "beta2": cst_betas[1],
+            }
+        if cst_groups_meta:
+            meta["cst_groups"] = cst_groups_meta
+            meta["cst_tensors"] = sum(g["tensors"] for g in cst_groups_meta.values())
+        return MultiOptimizer(entries), meta
+
+    if lr_rule != "legacy_ffn":
+        raise ValueError(f"unknown lr_rule {lr_rule!r}")
+
     ffn_atom_params: list[nn.Parameter] = []
     qk_atom_params: list[nn.Parameter] = []
     vo_atom_params: list[nn.Parameter] = []
@@ -582,13 +713,6 @@ def build_optimizers(
             decay_params.append(p)
         else:
             nodecay_params.append(p)
-
-    entries: list[tuple[str, torch.optim.Optimizer, list[float]]] = []
-    meta: dict[str, Any] = {
-        "base_lr": base_lr,
-        "weight_decay": weight_decay,
-        "ordinary_optimizer": ordinary_optimizer,
-    }
 
     ordinary_groups = []
     ordinary_base_lrs = []
