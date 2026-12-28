@@ -8,8 +8,8 @@ This document defines the pre-registered architecture, training runner, and empi
 
 Previous audited studies (`fg26`, `fj26`, `fw26`, `px26`, `tf26`, `tp26`) validated fixed-$112D$ FFN transfer through $D=2048$ on a 3-layer WikiText-103 byte decoder. To test $O(D)$ vs $O(D^2)$ scaling in modern LLMs, `scripts/modern_cst_llm.py` implements a Llama/Qwen-class decoder-only Transformer:
 
-- **Modern components**: Rotary Position Embeddings (`RoPE`, $\theta=10^4$), pre-norm `RMSNorm`, per-head `QK-Norm`, Grouped-Query Attention (`GQA`, causal SDPA), bias-free `SwiGLU` FFN (with optional `GELU` ablation), and untied GPT-2 BPE token embeddings (`vocab = 50,304`, padded to a multiple of 64).
-- **All-CST parameterization**: Every linear projection inside every block ($Q, K, V, O, \text{gate}, \text{up}, \text{down}$) uses `torchcst.CSTLinear` with `kernels.split_fourier()` and the Blackwell/Ada `nufft_weight_packed` (`noretain`) spectral path (`precision="bf16"` or `"fp8"` on `SM >= 8.9`).
+- **Modern components**: Rotary Position Embeddings (`RoPE`, $\theta=500{,}000$), pre-norm `RMSNorm`, per-head `QK-Norm`, Grouped-Query Attention (`GQA`, causal SDPA), bias-free `SwiGLU` FFN (with optional `GELU` ablation), and tied GPT-2 BPE token embeddings (`vocab = 50,304`, padded to a multiple of 64).
+- **All-CST parameterization**: Every linear projection inside every block ($Q, K, V, O, \text{gate}, \text{up}, \text{down}$) uses `torchcst.CSTLinear` with `kernels.split_fourier()` and the Blackwell/Ada `nufft_weight_packed` (`noretain`) spectral path (`--kernel-plan packed_bf16` or `packed_fp8` on `SM >= 8.9`).
 - **Frozen width-invariant Atom LR law**: Atom counts stay linear in width (`qk_mult = vo_mult = 28`, `ffn_mult = 112`), using the frozen two-point transfer rule from `split-ffn-transfer-20261226`:
   - FFN (`m = 112`): $\eta_{\rm Atom} = 0.0079084$, $\lambda = K(D, 112)/\eta_{\rm Atom} \propto D^{-1/2}$.
   - Attention (`m = 28`): $\eta_{\rm Atom} = 0.0235450$, $\lambda = K(D, 28)/\eta_{\rm Atom} \propto D^{-1/2}$.
@@ -26,7 +26,7 @@ Previous audited studies (`fg26`, `fj26`, `fw26`, `px26`, `tf26`, `tp26`) valida
 | `ladder4b` | 3,072 | 8,192 | 32 | 24 / 8 | `3.22B` | `220.2M` | **`14.63×`** | `201.9M` | **`15.96×`** |
 | `flagship8b` | 4,096 | 12,288 | 32 | 32 / 8 | `6.17B` | `293.6M` | **`21.03×`** | `266.1M` | **`23.20×`** |
 
-Untied GPT-2 embeddings (`50,304 × D × 2`) add `103.0M` (`ladder2b`), `154.5M` (`ladder4b`), and `206.0M` (`flagship8b`) dense scalars identically to both arms.
+Tied GPT-2 embeddings (`50,304 × D`) add `103.0M` (`ladder2b`), `154.5M` (`ladder4b`), and `206.0M` (`flagship8b`) dense scalars identically to both arms.
 
 ## Staged execution plan
 

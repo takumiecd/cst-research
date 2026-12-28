@@ -8,8 +8,8 @@
 
 これまでの監査済み研究（`fg26`, `fj26`, `fw26`, `px26`, `tf26`, `tp26`）は、3層 WikiText-103 バイト復号器の FFN において固定 `112D` 規則が $D=2048$ まで転用できることを実証した。現代的 LLM 規模で $O(D)$ 対 $O(D^2)$ を検証するため、`scripts/modern_cst_llm.py` は Llama/Qwen 系のデコーダ型 Transformer を実装する。
 
-- **現代的構成要素**：回転位置埋め込み（`RoPE`, $\theta=10^4$）、前正規化 `RMSNorm`、ヘッド別 `QK-Norm`、`GQA`（causal SDPA）、バイアスなし `SwiGLU`（`GELU` 比較切替可）、非共有 GPT-2 BPE 埋め込み（`vocab = 50,304`、64の倍数）。
-- **全層 CST 化**：全ブロック内の全線形射影（$Q, K, V, O, \text{gate}, \text{up}, \text{down}$）に `torchcst.CSTLinear`（`split_fourier`、Blackwell/Ada `nufft_weight_packed` `noretain` 経路、`precision="bf16"` または `"fp8"`）を適用する。
+- **現代的構成要素**：回転位置埋め込み（`RoPE`, $\theta=500{,}000$）、前正規化 `RMSNorm`、ヘッド別 `QK-Norm`、`GQA`（causal SDPA）、バイアスなし `SwiGLU`（`GELU` 比較切替可）、共有 GPT-2 BPE 埋め込み（`vocab = 50,304`、64の倍数）。
+- **全層 CST 化**：全ブロック内の全線形射影（$Q, K, V, O, \text{gate}, \text{up}, \text{down}$）に `torchcst.CSTLinear`（`split_fourier`、Blackwell/Ada `nufft_weight_packed` `noretain` 経路、`--kernel-plan packed_bf16` または `packed_fp8`）を適用する。
 - **固定・幅不変 Atom 学習率則**：Atom 数を幅に線形（`qk_mult = vo_mult = 28`, `ffn_mult = 112`）とし、`split-ffn-transfer-20261226` の固定二点校正則を再調整なしで適用する。
   - FFN（$m=112$）：$\eta_{\rm Atom}=0.0079084$、$\lambda = K(D,112)/\eta_{\rm Atom} \propto D^{-1/2}$。
   - Attention（$m=28$）：$\eta_{\rm Atom}=0.0235450$、$\lambda = K(D,28)/\eta_{\rm Atom} \propto D^{-1/2}$。
@@ -26,7 +26,7 @@
 | `ladder4b` | 3,072 | 8,192 | 32 | 24 / 8 | `3.22B` | `220.2M` | **`14.63×`** | `201.9M` | **`15.96×`** |
 | `flagship8b` | 4,096 | 12,288 | 32 | 32 / 8 | `6.17B` | `293.6M` | **`21.03×`** | `266.1M` | **`23.20×`** |
 
-非共有 GPT-2 埋め込み（`50,304 × D × 2`）は両比較群に共通で `103.0M`（`ladder2b`）、`154.5M`（`ladder4b`）、`206.0M`（`flagship8b`）を加算する。
+共有 GPT-2 埋め込み（`50,304 × D`）は両比較群に共通で `103.0M`（`ladder2b`）、`154.5M`（`ladder4b`）、`206.0M`（`flagship8b`）を加算する。
 
 ## 段階的実行計画
 
