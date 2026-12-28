@@ -535,6 +535,7 @@ def build_optimizers(
     base_lr: float = 3e-4,
     weight_decay: float = 0.1,
     betas: tuple[float, float] = (0.9, 0.95),
+    cst_beta2: float | None = None,
     ffn_lr_scale: float = 1.0,
     attn_lr_scale: float = 1.0,
     penalty_scale: float = 1.0,
@@ -544,30 +545,39 @@ def build_optimizers(
     from torchcst import CSTAdam
 
     cfg = model.cfg
+    cst_betas = (betas[0], betas[1] if cst_beta2 is None else cst_beta2)
     decay_params: list[nn.Parameter] = []
     nodecay_params: list[nn.Parameter] = []
     ffn_atom_params: list[nn.Parameter] = []
-    attn_atom_params: list[nn.Parameter] = []
+    qk_atom_params: list[nn.Parameter] = []
+    vo_atom_params: list[nn.Parameter] = []
 
     ffn_atom_ids: set[int] = set()
-    attn_atom_ids: set[int] = set()
+    qk_atom_ids: set[int] = set()
+    vo_atom_ids: set[int] = set()
     for blk in model.blocks:
         for role in ("gate", "up", "down"):
             mod = getattr(blk, role, None)
             if mod is not None and hasattr(mod, "atoms") and hasattr(mod.atoms, "p"):
                 ffn_atom_ids.add(id(mod.atoms.p))
-        for role in ("q", "k", "v", "o"):
+        for role in ("q", "k"):
             mod = getattr(blk, role, None)
             if mod is not None and hasattr(mod, "atoms") and hasattr(mod.atoms, "p"):
-                attn_atom_ids.add(id(mod.atoms.p))
+                qk_atom_ids.add(id(mod.atoms.p))
+        for role in ("v", "o"):
+            mod = getattr(blk, role, None)
+            if mod is not None and hasattr(mod, "atoms") and hasattr(mod.atoms, "p"):
+                vo_atom_ids.add(id(mod.atoms.p))
 
     for name, p in model.named_parameters():
         if not p.requires_grad:
             continue
         if id(p) in ffn_atom_ids:
             ffn_atom_params.append(p)
-        elif id(p) in attn_atom_ids:
-            attn_atom_params.append(p)
+        elif id(p) in qk_atom_ids:
+            qk_atom_params.append(p)
+        elif id(p) in vo_atom_ids:
+            vo_atom_params.append(p)
         elif p.ndim >= 2 and "embed" not in name and "lm_head" not in name:
             decay_params.append(p)
         else:
@@ -606,28 +616,58 @@ def build_optimizers(
             [{"params": ffn_atom_params, "lr": eta_ffn, "weight_decay": 0.0}],
             model=model,
             lr=eta_ffn,
-            betas=betas,
+            betas=cst_betas,
             movement_penalty=pen_ffn,
             transport_first=True,
             transport_second=False,
         )
         entries.append(("cst_ffn", opt_ffn, [eta_ffn]))
-        meta["cst_ffn"] = {"eta": eta_ffn, "movement_penalty": pen_ffn, "tensors": len(ffn_atom_params)}
+        meta["cst_ffn"] = {"eta": eta_ffn, "movement_penalty": pen_ffn, "tensors": len(ffn_atom_params), "beta2": cst_betas[1]}
 
-    if attn_atom_params:
-        m_attn = 0.5 * (cfg.qk_mult + cfg.vo_mult)
-        eta_attn, pen_attn = atom_hyperparams(cfg.d_model, m_attn, lr_scale=attn_lr_scale)
-        pen_attn *= penalty_scale
-        opt_attn = CSTAdam(
-            [{"params": attn_atom_params, "lr": eta_attn, "weight_decay": 0.0}],
-            model=model,
-            lr=eta_attn,
-            betas=betas,
-            movement_penalty=pen_attn,
-            transport_first=True,
-            transport_second=False,
-        )
-        entries.append(("cst_attn", opt_attn, [eta_attn]))
-        meta["cst_attn"] = {"eta": eta_attn, "movement_penalty": pen_attn, "tensors": len(attn_atom_params)}
+    if qk_atom_params or vo_atom_params:
+        if cfg.qk_mult == cfg.vo_mult:
+            attn_atom_params = qk_atom_params + vo_atom_params
+            eta_attn, pen_attn = atom_hyperparams(cfg.d_model, cfg.qk_mult, lr_scale=attn_lr_scale)
+            pen_attn *= penalty_scale
+            opt_attn = CSTAdam(
+                [{"params": attn_atom_params, "lr": eta_attn, "weight_decay": 0.0}],
+                model=model,
+                lr=eta_attn,
+                betas=cst_betas,
+                movement_penalty=pen_attn,
+                transport_first=True,
+                transport_second=False,
+            )
+            entries.append(("cst_attn", opt_attn, [eta_attn]))
+            meta["cst_attn"] = {"eta": eta_attn, "movement_penalty": pen_attn, "tensors": len(attn_atom_params), "beta2": cst_betas[1]}
+        else:
+            if qk_atom_params:
+                eta_qk, pen_qk = atom_hyperparams(cfg.d_model, cfg.qk_mult, lr_scale=attn_lr_scale)
+                pen_qk *= penalty_scale
+                opt_qk = CSTAdam(
+                    [{"params": qk_atom_params, "lr": eta_qk, "weight_decay": 0.0}],
+                    model=model,
+                    lr=eta_qk,
+                    betas=cst_betas,
+                    movement_penalty=pen_qk,
+                    transport_first=True,
+                    transport_second=False,
+                )
+                entries.append(("cst_qk", opt_qk, [eta_qk]))
+                meta["cst_qk"] = {"eta": eta_qk, "movement_penalty": pen_qk, "tensors": len(qk_atom_params), "beta2": cst_betas[1]}
+            if vo_atom_params:
+                eta_vo, pen_vo = atom_hyperparams(cfg.d_model, cfg.vo_mult, lr_scale=attn_lr_scale)
+                pen_vo *= penalty_scale
+                opt_vo = CSTAdam(
+                    [{"params": vo_atom_params, "lr": eta_vo, "weight_decay": 0.0}],
+                    model=model,
+                    lr=eta_vo,
+                    betas=cst_betas,
+                    movement_penalty=pen_vo,
+                    transport_first=True,
+                    transport_second=False,
+                )
+                entries.append(("cst_vo", opt_vo, [eta_vo]))
+                meta["cst_vo"] = {"eta": eta_vo, "movement_penalty": pen_vo, "tensors": len(vo_atom_params), "beta2": cst_betas[1]}
 
     return MultiOptimizer(entries), meta

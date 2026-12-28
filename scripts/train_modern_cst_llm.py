@@ -195,6 +195,8 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         overrides["num_layers"] = args.layers
     if args.no_qk_norm:
         overrides["qk_norm"] = False
+    if getattr(args, "no_residual_init_scale", False):
+        overrides["residual_init_scale"] = False
 
     cfg = ModelConfig.from_preset(args.preset, **overrides)
     seq_len = args.seq_len or min(cfg.max_seq_len, 1024)
@@ -239,6 +241,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         model,
         base_lr=args.lr,
         weight_decay=args.weight_decay,
+        cst_beta2=getattr(args, "cst_beta2", None),
         ffn_lr_scale=args.ffn_lr_scale,
         attn_lr_scale=args.attn_lr_scale,
         penalty_scale=args.penalty_scale,
@@ -365,6 +368,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ffn-mult", type=int, default=None)
     p.add_argument("--layers", type=int, default=None)
     p.add_argument("--no-qk-norm", action="store_true")
+    p.add_argument("--no-residual-init-scale", action="store_true")
     p.add_argument("--grad-checkpoint", action="store_true")
     p.add_argument("--data-dir", type=Path, default=None)
     p.add_argument("--synthetic", action="store_true")
@@ -382,6 +386,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--weight-decay", type=float, default=0.1)
     p.add_argument("--ordinary-optimizer", choices=["adamw", "adamw8bit"], default="adamw")
     p.add_argument("--dense-param-dtype", choices=["float32", "bfloat16"], default="float32")
+    p.add_argument("--cst-beta2", type=float, default=None)
     p.add_argument("--ffn-lr-scale", type=float, default=1.0)
     p.add_argument("--attn-lr-scale", type=float, default=1.0)
     p.add_argument("--penalty-scale", type=float, default=1.0)
