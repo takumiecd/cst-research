@@ -66,11 +66,11 @@ def quantize_fp8_rowwise(x_2d: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor
     return q.contiguous(), scale
 
 
-def _get_fp8_quantizer(mode: str, compile_ops: bool):
+def _get_fp8_quantizer(mode: str, compile_ops: bool, dtype: torch.dtype):
     fn = quantize_fp8_per_tensor if mode == "per_tensor" else quantize_fp8_rowwise
     if not compile_ops:
         return fn
-    key = f"fp8_q_{mode}"
+    key = f"fp8_q_{mode}_{dtype}"
     cached = _COMPILED_FP8_CACHE.get(key)
     if cached is None:
         cached = torch.compile(fn, dynamic=True) if hasattr(torch, "compile") else fn
@@ -134,51 +134,86 @@ class _DenseFP8LinearFn(torch.autograd.Function):
         n = weight.shape[0]
         x_2d = x.reshape(-1, k).contiguous()
         w_2d = weight.contiguous()
-        qfn = _get_fp8_quantizer(mode, compile_ops)
+        qx = _get_fp8_quantizer(mode, compile_ops, x_2d.dtype)
+        qw = _get_fp8_quantizer(mode, compile_ops, w_2d.dtype)
 
-        x_q, s_x = qfn(x_2d)
-        w_q, s_w = qfn(w_2d)
+        x_q, s_x = qx(x_2d)
+        w_q, s_w = qw(w_2d)
         s_b = s_w if mode == "per_tensor" else s_w.view(1, n)
         out = _scaled_mm_e4m3(
             x_q, w_q.t(), s_x, s_b, out_dtype=x.dtype, mode=mode
         )
-        ctx.save_for_backward(x, weight)
+        if mode == "per_tensor":
+            # Save 1-byte quantized FP8 tensors + scales (exact parity with CST packed_retain_fp8)
+            ctx.save_for_backward(x_q, s_x, w_q, s_w)
+            ctx.orig_shape = orig_shape
+            ctx.x_dtype = x.dtype
+            ctx.w_dtype = weight.dtype
+        else:
+            ctx.save_for_backward(x, weight)
         ctx.mode = mode
         ctx.compile_ops = compile_ops
         return out.view(*orig_shape[:-1], n)
 
     @staticmethod
     def backward(ctx, grad_output: torch.Tensor):
-        x, weight = ctx.saved_tensors
         mode: str = ctx.mode
         compile_ops: bool = ctx.compile_ops
         need_dx, need_dw = ctx.needs_input_grad[0], ctx.needs_input_grad[1]
         if not need_dx and not need_dw:
             return None, None, None, None
 
+        if mode == "per_tensor":
+            x_q, s_x, w_q, s_w = ctx.saved_tensors
+            orig_shape = ctx.orig_shape
+            n = w_q.shape[0]
+            dy_2d = grad_output.reshape(-1, n).contiguous()
+            qdy = _get_fp8_quantizer(mode, compile_ops, dy_2d.dtype)
+            dy_q, s_dy = qdy(dy_2d)
+
+            grad_x = None
+            if need_dx:
+                # TN layout for _scaled_mm: dy_q [M, N] row-major, w_q_col [N, K] col-major
+                w_col = w_q.t().contiguous().t()
+                dx_2d = _scaled_mm_e4m3(
+                    dy_q, w_col, s_dy, s_w, out_dtype=ctx.x_dtype, mode=mode
+                )
+                grad_x = dx_2d.view(*orig_shape)
+
+            grad_w = None
+            if need_dw:
+                # TN layout: dy_q.t() [N, M] row-major, x_q [M, K] col-major
+                dyt_row = dy_q.t().contiguous()
+                x_col = x_q.t().contiguous().t()
+                grad_w = _scaled_mm_e4m3(
+                    dyt_row, x_col, s_dy, s_x, out_dtype=ctx.w_dtype, mode=mode
+                )
+            return grad_x, grad_w, None, None
+
+        x, weight = ctx.saved_tensors
         k = x.shape[-1]
         n = weight.shape[0]
         dy_2d = grad_output.reshape(-1, n).contiguous()
-        qfn = _get_fp8_quantizer(mode, compile_ops)
+        qdy = _get_fp8_quantizer(mode, compile_ops, dy_2d.dtype)
+        qw = _get_fp8_quantizer(mode, compile_ops, weight.dtype)
+        qx = _get_fp8_quantizer(mode, compile_ops, x.dtype)
 
         grad_x = None
         if need_dx:
-            dy_q, s_dy = qfn(dy_2d)
-            wt_q, s_wt = qfn(weight.t().contiguous())
-            s_b = s_wt if mode == "per_tensor" else s_wt.view(1, k)
+            dy_q, s_dy = qdy(dy_2d)
+            wt_q, s_wt = qw(weight.t().contiguous())
             dx_2d = _scaled_mm_e4m3(
-                dy_q, wt_q.t(), s_dy, s_b, out_dtype=x.dtype, mode=mode
+                dy_q, wt_q.t(), s_dy, s_wt.view(1, k), out_dtype=x.dtype, mode=mode
             )
             grad_x = dx_2d.view_as(x)
 
         grad_w = None
         if need_dw:
             x_2d = x.reshape(-1, k).contiguous()
-            dyt_q, s_dyt = qfn(dy_2d.t().contiguous())
-            xt_q, s_xt = qfn(x_2d.t().contiguous())
-            s_b = s_xt if mode == "per_tensor" else s_xt.view(1, k)
+            dyt_q, s_dyt = qdy(dy_2d.t().contiguous())
+            xt_q, s_xt = qx(x_2d.t().contiguous())
             grad_w = _scaled_mm_e4m3(
-                dyt_q, xt_q.t(), s_dyt, s_b, out_dtype=weight.dtype, mode=mode
+                dyt_q, xt_q.t(), s_dyt, s_xt.view(1, k), out_dtype=weight.dtype, mode=mode
             )
 
         return grad_x, grad_w, None, None

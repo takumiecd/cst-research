@@ -1267,6 +1267,7 @@ def build_optimizers(
     geom_gamma: float | None = None,
     orthonormal_frame: bool = False,
     cst_matched_wd: bool = False,
+    cst_wd_scale: float = 1.0,
     ffn_lr_scale: float = 1.0,
     attn_lr_scale: float = 1.0,
     penalty_scale: float = 1.0,
@@ -1380,7 +1381,11 @@ def build_optimizers(
                     "input_center": eta_geom,
                     "input_shape": eta_geom,
                 }
-            amp_wd = (float(hidden_lr) / float(eta)) * float(hidden_wd) if cst_matched_wd else 0.0
+            amp_wd = (
+                (float(hidden_lr) / float(eta)) * float(hidden_wd) * float(cst_wd_scale)
+                if cst_matched_wd
+                else 0.0
+            )
             bucket_specs.append({
                 "key": key,
                 "params": params,
