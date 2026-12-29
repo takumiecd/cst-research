@@ -197,6 +197,16 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         overrides["qk_norm"] = False
     if getattr(args, "no_residual_init_scale", False):
         overrides["residual_init_scale"] = False
+    if getattr(args, "residual_branch_scale", False):
+        overrides["residual_branch_scale"] = True
+    if getattr(args, "residual_branch_alpha", None) is not None:
+        overrides["residual_branch_alpha"] = float(args.residual_branch_alpha)
+    if getattr(args, "residual_ref_layers", None) is not None:
+        overrides["residual_ref_layers"] = int(args.residual_ref_layers)
+    if getattr(args, "fp32_residual", False):
+        overrides["fp32_residual"] = True
+    if getattr(args, "mup_base_width", None) is not None:
+        overrides["mup_base_width"] = int(args.mup_base_width)
 
     cfg = ModelConfig.from_preset(args.preset, **overrides)
     seq_len = args.seq_len or min(cfg.max_seq_len, 1024)
@@ -245,6 +255,8 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         lr_rule=getattr(args, "lr_rule", "density"),
         cst_lr_scale=getattr(args, "cst_lr_scale", 1.0),
         geom_gamma=getattr(args, "geom_gamma", None),
+        orthonormal_frame=getattr(args, "orthonormal_frame", False),
+        cst_matched_wd=getattr(args, "cst_matched_wd", False),
         ffn_lr_scale=args.ffn_lr_scale,
         attn_lr_scale=args.attn_lr_scale,
         penalty_scale=args.penalty_scale,
@@ -276,6 +288,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         "cuda_version": str(torch.version.cuda) if torch.version.cuda else None,
         "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu",
         "capability": list(torch.cuda.get_device_capability(0)) if device == "cuda" else None,
+        "freeze_xi": bool(getattr(args, "freeze_xi", False)),
         "torchcst_sha256": _source_digest(),
     }
     (args.out / "run_meta.json").write_text(json.dumps(run_meta, indent=2) + "\n")
@@ -305,6 +318,10 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
             scaled.backward()
             loss_accum += float(loss.detach().item()) / float(args.grad_accum)
 
+        if getattr(args, "freeze_xi", False):
+            for _n, _p in model.named_parameters():
+                if _n.endswith(".atoms.p") and _p.grad is not None:
+                    _p.grad[:, 1:].zero_()
         grad_norm = float(torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip).item())
         if not math.isfinite(loss_accum) or not math.isfinite(grad_norm):
             raise FloatingPointError(f"non-finite step={step} loss={loss_accum} grad_norm={grad_norm}")
@@ -361,7 +378,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--preset", choices=sorted(PRESETS), default="pilot512")
-    p.add_argument("--arm", choices=["dense", "ffn", "all"], default="all")
+    p.add_argument("--arm", choices=["dense", "ffn", "all", "lowrank"], default="all")
     p.add_argument("--mlp-type", choices=["swiglu", "gelu"], default="swiglu")
     p.add_argument("--kernel-plan", default="packed_fp8")
     p.add_argument("--activation-dtype", choices=["bfloat16", "float32"], default="bfloat16")
@@ -372,6 +389,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--layers", type=int, default=None)
     p.add_argument("--no-qk-norm", action="store_true")
     p.add_argument("--no-residual-init-scale", action="store_true")
+    p.add_argument("--residual-branch-scale", action="store_true")
+    p.add_argument("--residual-branch-alpha", type=float, default=0.5)
+    p.add_argument("--residual-ref-layers", type=int, default=8)
+    p.add_argument("--fp32-residual", action="store_true")
+    p.add_argument("--mup-base-width", type=int, default=None)
     p.add_argument("--grad-checkpoint", action="store_true")
     p.add_argument("--data-dir", type=Path, default=None)
     p.add_argument("--synthetic", action="store_true")
@@ -396,6 +418,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ffn-lr-scale", type=float, default=1.0)
     p.add_argument("--attn-lr-scale", type=float, default=1.0)
     p.add_argument("--penalty-scale", type=float, default=1.0)
+    p.add_argument("--orthonormal-frame", action="store_true")
+    p.add_argument("--cst-matched-wd", action="store_true")
+    p.add_argument("--freeze-xi", action="store_true")
     p.add_argument("--grad-clip", type=float, default=1.0)
     p.add_argument("--log-every", type=int, default=10)
     p.add_argument("--eval-every", type=int, default=50)

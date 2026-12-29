@@ -176,6 +176,72 @@ class ModernCSTLLMRuntimeTests(unittest.TestCase):
                         self.assertEqual(summary2["tokens_seen"], 5 * 2 * 16 * 2)
                         self.assertTrue(math.isfinite(summary2["final_eval"]["val_ce"]))
 
+    def test_orthonormal_completep_mup_lowrank_and_freeze_xi(self) -> None:
+        try:
+            import torch  # noqa: F401
+            import torchcst  # noqa: F401
+        except ImportError:
+            self.skipTest("requires torch and torchcst")
+
+        from scripts.modern_cst_llm import ModelConfig, ModernAllCSTLLM, parameter_summary
+        from scripts.train_modern_cst_llm import build_parser, run_training
+
+        # Exact backbone parameter parity between All-CST and LowRankLinear at pilot512
+        c_all = ModelConfig.from_preset("pilot512", arm="all", num_layers=1)
+        c_lr = ModelConfig.from_preset("pilot512", arm="lowrank", num_layers=1)
+        m_all = ModernAllCSTLLM(c_all, device="cpu")
+        m_lr = ModernAllCSTLLM(c_lr, device="cpu")
+        self.assertEqual(
+            parameter_summary(c_all, m_all)["actual_backbone"],
+            parameter_summary(c_lr, m_lr)["actual_backbone"],
+        )
+
+        # CompleteP (alpha=1, FP32 residual) + muP boundary + native orthonormal_frame + resume
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "ortho_cp1"
+            common = [
+                "--preset", "tiny_cpu", "--arm", "all", "--mlp-type", "swiglu",
+                "--activation-dtype", "float32", "--device", "cpu", "--synthetic",
+                "--seq-len", "16", "--micro-batch", "2", "--grad-accum", "1",
+                "--lr", "1.8e-3", "--weight-decay", "0.1",
+                "--residual-branch-scale", "--residual-branch-alpha", "1.0",
+                "--residual-ref-layers", "2", "--fp32-residual", "--mup-base-width", "32",
+                "--orthonormal-frame", "--penalty-scale", "0.0", "--cst-matched-wd",
+                "--warmup-steps", "1", "--eval-batches", "2", "--out", str(out),
+            ]
+            s1 = run_training(build_parser().parse_args(common + ["--max-steps", "2", "--eval-every", "2", "--save-every", "2"]))
+            self.assertTrue(math.isfinite(s1["final_eval"]["val_ce"]))
+            self.assertEqual(s1["optimizer"]["mup_width_mult"], 2.0)
+            self.assertAlmostEqual(s1["optimizer"]["hidden_lr"], 9.0e-4, places=12)
+            self.assertAlmostEqual(s1["optimizer"]["boundary_lr"], 1.8e-3, places=12)
+            for g in s1["optimizer"]["cst_groups"].values():
+                self.assertTrue(g["orthonormal_frame"])
+                self.assertEqual(g["movement_penalty"], 0.0)
+                self.assertAlmostEqual(g["eta"] * g["amplitude_weight_decay"], 1.8e-4, places=12)
+
+            s2 = run_training(build_parser().parse_args(common + ["--max-steps", "4", "--eval-every", "4", "--resume", str(out / "latest.pt")]))
+            self.assertEqual(s2["tokens_seen"], 4 * 2 * 16)
+            self.assertTrue(math.isfinite(s2["final_eval"]["val_ce"]))
+
+            # Low-rank and freeze-xi CPU smoke
+            out_lr = Path(tmp) / "lowrank"
+            s_lr = run_training(build_parser().parse_args([
+                "--preset", "tiny_cpu", "--arm", "lowrank", "--mlp-type", "swiglu",
+                "--activation-dtype", "float32", "--device", "cpu", "--synthetic",
+                "--seq-len", "16", "--micro-batch", "2", "--grad-accum", "1",
+                "--max-steps", "2", "--warmup-steps", "1", "--eval-every", "2",
+                "--eval-batches", "2", "--out", str(out_lr),
+            ]))
+            self.assertTrue(math.isfinite(s_lr["final_eval"]["val_ce"]))
+
+            out_fz = Path(tmp) / "freeze_xi"
+            s_fz = run_training(build_parser().parse_args(
+                [a if a != str(out) else str(out_fz) for a in common]
+                + ["--freeze-xi", "--max-steps", "2", "--eval-every", "2"]
+            ))
+            self.assertTrue(s_fz["freeze_xi"])
+            self.assertTrue(math.isfinite(s_fz["final_eval"]["val_ce"]))
+
 
 if __name__ == "__main__":
     unittest.main()

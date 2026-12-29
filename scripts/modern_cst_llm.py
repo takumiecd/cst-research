@@ -59,6 +59,18 @@ PRESETS: dict[str, dict[str, Any]] = {
         "vo_mult": 28,
         "ffn_mult": 112,
     },
+    "pilot512_thin": {
+        "vocab_size": 50304,
+        "d_model": 512,
+        "d_ff": 320,
+        "num_layers": 8,
+        "num_heads": 8,
+        "num_kv_heads": 2,
+        "max_seq_len": 1024,
+        "qk_mult": 28,
+        "vo_mult": 28,
+        "ffn_mult": 112,
+    },
     "pilot1024": {
         "vocab_size": 50304,
         "d_model": 1024,
@@ -66,6 +78,18 @@ PRESETS: dict[str, dict[str, Any]] = {
         "num_layers": 12,
         "num_heads": 16,
         "num_kv_heads": 8,
+        "max_seq_len": 1024,
+        "qk_mult": 28,
+        "vo_mult": 28,
+        "ffn_mult": 112,
+    },
+    "pilot1024_thin": {
+        "vocab_size": 50304,
+        "d_model": 512,
+        "d_ff": 896,
+        "num_layers": 12,
+        "num_heads": 8,
+        "num_kv_heads": 4,
         "max_seq_len": 1024,
         "qk_mult": 28,
         "vo_mult": 28,
@@ -83,6 +107,30 @@ PRESETS: dict[str, dict[str, Any]] = {
         "vo_mult": 28,
         "ffn_mult": 112,
     },
+    "ladder2b_thin_bb": {
+        "vocab_size": 50304,
+        "d_model": 640,
+        "d_ff": 1600,
+        "num_layers": 28,
+        "num_heads": 10,
+        "num_kv_heads": 5,
+        "max_seq_len": 2048,
+        "qk_mult": 28,
+        "vo_mult": 28,
+        "ffn_mult": 112,
+    },
+    "ladder2b_thin_tot": {
+        "vocab_size": 50304,
+        "d_model": 768,
+        "d_ff": 2112,
+        "num_layers": 28,
+        "num_heads": 12,
+        "num_kv_heads": 6,
+        "max_seq_len": 2048,
+        "qk_mult": 28,
+        "vo_mult": 28,
+        "ffn_mult": 112,
+    },
     "ladder4b": {
         "vocab_size": 50304,
         "d_model": 3072,
@@ -95,6 +143,18 @@ PRESETS: dict[str, dict[str, Any]] = {
         "vo_mult": 28,
         "ffn_mult": 112,
     },
+    "ladder4b_thin_bb": {
+        "vocab_size": 50304,
+        "d_model": 768,
+        "d_ff": 2048,
+        "num_layers": 32,
+        "num_heads": 12,
+        "num_kv_heads": 4,
+        "max_seq_len": 2048,
+        "qk_mult": 28,
+        "vo_mult": 28,
+        "ffn_mult": 112,
+    },
     "flagship8b": {
         "vocab_size": 50304,
         "d_model": 4096,
@@ -102,6 +162,18 @@ PRESETS: dict[str, dict[str, Any]] = {
         "num_layers": 32,
         "num_heads": 32,
         "num_kv_heads": 8,
+        "max_seq_len": 2048,
+        "qk_mult": 28,
+        "vo_mult": 28,
+        "ffn_mult": 112,
+    },
+    "flagship8b_thin_bb": {
+        "vocab_size": 50304,
+        "d_model": 1024,
+        "d_ff": 2304,
+        "num_layers": 32,
+        "num_heads": 16,
+        "num_kv_heads": 4,
         "max_seq_len": 2048,
         "qk_mult": 28,
         "vo_mult": 28,
@@ -125,7 +197,7 @@ class ModelConfig:
     qk_norm: bool = True
     mlp_type: str = "swiglu"  # "swiglu" or "gelu"
     tie_embeddings: bool = True
-    arm: str = "all"  # "dense", "ffn", "all"
+    arm: str = "all"  # "dense", "ffn", "all", "lowrank"
     qk_mult: int = 28
     vo_mult: int = 28
     ffn_mult: int = 112
@@ -134,6 +206,11 @@ class ModelConfig:
     activation_dtype: str = "bfloat16"  # "bfloat16" or "float32"
     grad_checkpoint: bool = False
     residual_init_scale: bool = True
+    residual_branch_scale: bool = False
+    residual_branch_alpha: float = 0.5
+    residual_ref_layers: int = 8
+    fp32_residual: bool = False
+    mup_base_width: int | None = None
     seed: int = 846007
 
     @property
@@ -192,20 +269,18 @@ def density_layer_hyperparams(
     lr_scale: float = 1.0,
     penalty_scale: float = 1.0,
     geom_gamma: float | None = None,
+    orthonormal_frame: bool = False,
 ) -> tuple[float, float, float, float]:
-    """Zero-free-parameter, role-agnostic CSTAdam law (Proposition 7).
+    """Zero-free-parameter, role-agnostic CSTAdam transfer law.
 
-    Depends solely on a layer's shape (out_features, in_features, atoms), its
-    initial mean amplitude magnitude |a|, and the ordinary Dense learning rate:
-      rho = atoms / (out_features * in_features)
-      If geom_gamma is None (Euclidean coordinate step, r = 1):
-        eta_a = (base_lr / (rho * (1 + 4 * |a|))) * lr_scale
-        eta_g = eta_a
-      If geom_gamma > 0 (Riemannian P^{1/2}R weight-space symmetry, r = gamma / |a|):
-        eta_a = (base_lr / (rho * (1 + 4 * geom_gamma))) * lr_scale
-        eta_g = eta_a * (geom_gamma / max(|a|, 1e-3))
-      K   = KAPPA_0 * sqrt(rho) * penalty_scale
-      lam = K / eta_a
+    Under Orthonormal Tangent-Frame CSTAdam (Algorithm 1', orthonormal_frame=True),
+    Theorem 3 yields the exact compression-ratio law independent of |a_0|:
+      kappa = (out_features * in_features) / (5 * atoms) = 1 / (5 * rho)
+      eta   = kappa * base_lr * lr_scale
+      lam   = 0.0 (when penalty_scale == 0.0; canonical K = 0).
+
+    For legacy coordinate-space CSTAdam (orthonormal_frame=False), preserves the
+    historical Proposition 7 amplitude-dependent law.
     Returns (eta_a, lam, rho, eta_g).
     """
     if out_features <= 0 or in_features <= 0 or atoms <= 0:
@@ -214,7 +289,10 @@ def density_layer_hyperparams(
         raise ValueError("base_lr must be positive")
     rho = float(atoms) / float(out_features * in_features)
     amp = float(mean_abs_amp)
-    if geom_gamma is None:
+    if orthonormal_frame:
+        eta_a = (float(base_lr) / (5.0 * rho)) * float(lr_scale)
+        eta_g = eta_a
+    elif geom_gamma is None:
         eta_a = (float(base_lr) / (rho * (1.0 + 4.0 * amp))) * float(lr_scale)
         eta_g = eta_a
     else:
@@ -312,6 +390,30 @@ def _deterministic_site_seed(base_seed: int, name: str) -> int:
     return base_seed + int.from_bytes(digest[:4], "little")
 
 
+class LowRankLinear(_ModuleBase):
+    """Exact parameter-matched low-rank linear layer y = (x A^T) B^T (no bias)."""
+
+    def __init__(
+        self,
+        in_features: int,
+        out_features: int,
+        rank: int,
+        residual_scale: float = 1.0,
+    ):
+        super().__init__()
+        self.in_features = int(in_features)
+        self.out_features = int(out_features)
+        self.rank = int(rank)
+        self.down = nn.Parameter(torch.empty(self.rank, self.in_features, dtype=torch.float32))
+        self.up = nn.Parameter(torch.empty(self.out_features, self.rank, dtype=torch.float32))
+        nn.init.normal_(self.down, mean=0.0, std=1.0 / math.sqrt(self.in_features))
+        nn.init.normal_(self.up, mean=0.0, std=residual_scale / math.sqrt(3.0 * self.rank))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        h = F.linear(x, self.down.to(x.dtype))
+        return F.linear(h, self.up.to(x.dtype))
+
+
 def _make_linear(
     cfg: ModelConfig,
     role: str,
@@ -320,16 +422,35 @@ def _make_linear(
     in_features: int,
     device: str,
 ) -> tuple[nn.Module, int]:
-    """Create either CSTLinear or Dense nn.Linear for a projection site."""
+    """Create CSTLinear, LowRankLinear, or Dense nn.Linear for a projection site."""
     use_cst = (cfg.arm == "all") or (
         cfg.arm == "ffn" and role in ("gate", "up", "down")
     )
     torch.manual_seed(_deterministic_site_seed(cfg.seed, site_name))
     residual_scale = (
         1.0 / math.sqrt(2.0 * cfg.num_layers)
-        if (cfg.residual_init_scale and role in ("o", "down"))
+        if (cfg.residual_init_scale and (not cfg.residual_branch_scale) and role in ("o", "down"))
         else 1.0
     )
+
+    if cfg.arm == "lowrank":
+        if role in ("gate", "up", "down"):
+            target_atoms = cfg.ffn_mult * cfg.d_model
+        elif role == "q":
+            target_atoms = cfg.qk_mult * cfg.d_model
+        elif role == "k":
+            base = cfg.d_model if cfg.kv_atom_rule == "d" else cfg.d_kv
+            target_atoms = cfg.qk_mult * base
+        elif role == "v":
+            base = cfg.d_model if cfg.kv_atom_rule == "d" else cfg.d_kv
+            target_atoms = cfg.vo_mult * base
+        elif role == "o":
+            target_atoms = cfg.vo_mult * cfg.d_model
+        else:
+            raise ValueError(f"unknown role {role!r}")
+        rank = max(1, int(round((5.0 * target_atoms) / float(out_features + in_features))))
+        layer = LowRankLinear(in_features, out_features, rank, residual_scale=residual_scale)
+        return layer, 0
 
     if not use_cst:
         layer = nn.Linear(in_features, out_features, bias=False, dtype=torch.float32)
@@ -379,6 +500,16 @@ class ModernCSTBlock(_ModuleBase):
         self.head_dim = cfg.head_dim
         self.kv_repeat = cfg.num_heads // cfg.num_kv_heads
         self.mlp_type = cfg.mlp_type
+        self.branch_scale = (
+            (1.0 / math.sqrt(2.0 * cfg.residual_ref_layers))
+            * ((float(cfg.residual_ref_layers) / float(cfg.num_layers)) ** float(cfg.residual_branch_alpha))
+            if cfg.residual_branch_scale
+            else 1.0
+        )
+        self.fp32_residual = bool(cfg.fp32_residual)
+        self.act_dtype = (
+            torch.bfloat16 if (cfg.activation_dtype == "bfloat16" and device == "cuda") else torch.float32
+        )
         self.sites: dict[str, int] = {}
 
         self.norm1 = RMSNorm(cfg.d_model, eps=cfg.rms_norm_eps)
@@ -422,7 +553,7 @@ class ModernCSTBlock(_ModuleBase):
         self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor
     ) -> torch.Tensor:
         b, t, d = x.shape
-        h = self.norm1(x)
+        h = self.norm1(x).to(self.act_dtype) if self.fp32_residual else self.norm1(x)
         q = self._linear(self.q, h).view(b, t, self.num_heads, self.head_dim)
         k = self._linear(self.k, h).view(b, t, self.num_kv_heads, self.head_dim)
         v = self._linear(self.v, h).view(b, t, self.num_kv_heads, self.head_dim)
@@ -441,14 +572,22 @@ class ModernCSTBlock(_ModuleBase):
 
         attn = F.scaled_dot_product_attention(q, k, v, is_causal=True)
         attn_out = attn.transpose(1, 2).contiguous().view(b, t, d)
-        x = x + self._linear(self.o, attn_out)
+        o_out = self._linear(self.o, attn_out)
+        if self.fp32_residual:
+            x = x.float() + o_out.float() * self.branch_scale
+        else:
+            x = x + (o_out * self.branch_scale if self.branch_scale != 1.0 else o_out)
 
-        h2 = self.norm2(x)
+        h2 = self.norm2(x).to(self.act_dtype) if self.fp32_residual else self.norm2(x)
         if self.mlp_type == "swiglu":
             mlp_hidden = F.silu(self._linear(self.gate, h2)) * self._linear(self.up, h2)
         else:
             mlp_hidden = F.gelu(self._linear(self.up, h2))
-        x = x + self._linear(self.down, mlp_hidden)
+        d_out = self._linear(self.down, mlp_hidden)
+        if self.fp32_residual:
+            x = x.float() + d_out.float() * self.branch_scale
+        else:
+            x = x + (d_out * self.branch_scale if self.branch_scale != 1.0 else d_out)
         return x
 
 
@@ -492,8 +631,14 @@ class ModernAllCSTLLM(_ModuleBase):
             else:
                 x = blk(x, cos, sin)
         x = self.final_norm(x)
+        if self.cfg.fp32_residual:
+            x = x.to(self.act_dtype)
         head_w = self.embed.weight if self.lm_head is None else self.lm_head.weight
         logits = F.linear(x, head_w.to(x.dtype))
+        if self.cfg.mup_base_width is not None:
+            m_w = float(self.cfg.d_model) / float(self.cfg.mup_base_width)
+            if m_w != 1.0:
+                logits = logits * (1.0 / m_w)
         if targets is None:
             return logits, None
         loss = F.cross_entropy(logits.float().view(-1, self.cfg.vocab_size), targets.view(-1))
@@ -692,20 +837,19 @@ def build_optimizers(
     lr_rule: str = "density",
     cst_lr_scale: float = 1.0,
     geom_gamma: float | None = None,
+    orthonormal_frame: bool = False,
+    cst_matched_wd: bool = False,
     ffn_lr_scale: float = 1.0,
     attn_lr_scale: float = 1.0,
     penalty_scale: float = 1.0,
     ordinary_optimizer: str = "adamw",
 ) -> tuple[MultiOptimizer, dict[str, Any]]:
-    """Build decoupled AdamW (ordinary) + CSTAdam optimizers.
+    """Build decoupled AdamW (ordinary) + CSTAdam/CSTAdamW optimizers.
 
-    When lr_rule == 'density' (default), every CSTLinear module receives its own
-    role-agnostic, zero-free-parameter (eta, movement_penalty) purely from its
-    matrix shape (out_features, in_features, atoms), initial mean |a|, and base_lr
-    (Proposition 8). When lr_rule == 'legacy_ffn', uses the historical FFN-anchored
-    two-point rule for replay comparisons.
+    Supports Theorem 3/6 CompleteP + muP boundary scaling (via cfg.mup_base_width)
+    and native Orthonormal Tangent-Frame CSTAdam (orthonormal_frame=True, K=0).
     """
-    from torchcst import CSTAdam
+    from torchcst import CSTAdam, CSTAdamW
 
     cfg = model.cfg
     cst_betas = (betas[0], betas[1] if cst_beta2 is None else cst_beta2)
@@ -742,14 +886,28 @@ def build_optimizers(
             else:
                 nodecay_params.append(p)
 
+        m_w = (
+            float(cfg.d_model) / float(cfg.mup_base_width)
+            if cfg.mup_base_width is not None
+            else 1.0
+        )
+        hidden_lr = float(base_lr) / m_w
+        hidden_wd = float(weight_decay) * m_w
+        boundary_lr = float(base_lr)
+        meta["mup_base_width"] = cfg.mup_base_width
+        meta["mup_width_mult"] = m_w
+        meta["hidden_lr"] = hidden_lr
+        meta["hidden_weight_decay"] = hidden_wd
+        meta["boundary_lr"] = boundary_lr
+
         ordinary_groups = []
         ordinary_base_lrs = []
         if decay_params:
-            ordinary_groups.append({"params": decay_params, "lr": base_lr, "weight_decay": weight_decay})
-            ordinary_base_lrs.append(base_lr)
+            ordinary_groups.append({"params": decay_params, "lr": hidden_lr, "weight_decay": hidden_wd})
+            ordinary_base_lrs.append(hidden_lr)
         if nodecay_params:
-            ordinary_groups.append({"params": nodecay_params, "lr": base_lr, "weight_decay": 0.0})
-            ordinary_base_lrs.append(base_lr)
+            ordinary_groups.append({"params": nodecay_params, "lr": boundary_lr, "weight_decay": 0.0})
+            ordinary_base_lrs.append(boundary_lr)
         if ordinary_groups:
             if ordinary_optimizer == "adamw":
                 opt_ord = torch.optim.AdamW(ordinary_groups, betas=betas)
@@ -763,17 +921,24 @@ def build_optimizers(
                 raise ValueError(f"unknown ordinary_optimizer {ordinary_optimizer!r}")
             entries.append(("ordinary", opt_ord, ordinary_base_lrs))
 
+        if orthonormal_frame:
+            merged: dict[tuple[int, int, int, float], list[nn.Parameter]] = {}
+            for (no, ni, atoms, _amp), params in buckets.items():
+                merged.setdefault((no, ni, atoms, 0.0), []).extend(params)
+            buckets = merged
+
         cst_groups_meta: dict[str, Any] = {}
         for idx, ((no, ni, atoms, mean_amp), params) in enumerate(sorted(buckets.items())):
             eta, lam, rho, eta_geom = density_layer_hyperparams(
-                no, ni, atoms, mean_amp, base_lr,
+                no, ni, atoms, mean_amp, hidden_lr,
                 lr_scale=cst_lr_scale,
                 penalty_scale=penalty_scale,
-                geom_gamma=geom_gamma,
+                geom_gamma=None if orthonormal_frame else geom_gamma,
+                orthonormal_frame=orthonormal_frame,
             )
             key = f"cst_{no}x{ni}_a{atoms}_g{idx}"
             field_lrs = None
-            if geom_gamma is not None:
+            if (not orthonormal_frame) and (geom_gamma is not None):
                 field_lrs = {
                     "amplitude": eta,
                     "output_center": eta_geom,
@@ -781,16 +946,32 @@ def build_optimizers(
                     "input_center": eta_geom,
                     "input_shape": eta_geom,
                 }
-            opt_cst = CSTAdam(
-                [{"params": params, "lr": eta, "weight_decay": 0.0}],
-                model=model,
-                lr=eta,
-                betas=cst_betas,
-                movement_penalty=lam,
-                transport_first=True,
-                transport_second=False,
-                field_lrs=field_lrs,
-            )
+            amp_wd = (float(hidden_lr) / float(eta)) * float(hidden_wd) if cst_matched_wd else 0.0
+            if amp_wd > 0.0:
+                opt_cst = CSTAdamW(
+                    [{"params": params, "lr": eta, "weight_decay": 0.0, "amplitude_weight_decay": amp_wd}],
+                    model=model,
+                    lr=eta,
+                    betas=cst_betas,
+                    amplitude_weight_decay=amp_wd,
+                    movement_penalty=lam,
+                    transport_first=True,
+                    transport_second=False,
+                    orthonormal_frame=bool(orthonormal_frame),
+                    field_lrs=field_lrs,
+                )
+            else:
+                opt_cst = CSTAdam(
+                    [{"params": params, "lr": eta, "weight_decay": 0.0}],
+                    model=model,
+                    lr=eta,
+                    betas=cst_betas,
+                    movement_penalty=lam,
+                    transport_first=True,
+                    transport_second=False,
+                    orthonormal_frame=bool(orthonormal_frame),
+                    field_lrs=field_lrs,
+                )
             entries.append((key, opt_cst, [eta]))
             cst_groups_meta[key] = {
                 "shape": [no, ni],
@@ -800,6 +981,8 @@ def build_optimizers(
                 "eta": eta,
                 "eta_geom": eta_geom,
                 "geom_gamma": geom_gamma,
+                "orthonormal_frame": bool(orthonormal_frame),
+                "amplitude_weight_decay": amp_wd,
                 "movement_penalty": lam,
                 "tensors": len(params),
                 "beta2": cst_betas[1],
