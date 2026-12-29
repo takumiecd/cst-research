@@ -1183,12 +1183,29 @@ class MultiOptimizer:
         for _, opt, _ in self.entries:
             opt.zero_grad(set_to_none=set_to_none)
 
-    def set_lr_multiplier(self, mult: float) -> None:
-        for _, opt, base_lrs in self.entries:
-            for group, base_lr in zip(opt.param_groups, base_lrs, strict=True):
-                new_lr = base_lr * mult
+    def set_lr_multiplier(
+        self,
+        mult: float,
+        cst_group_mults: dict[int, float] | None = None,
+    ) -> None:
+        for name, opt, base_lrs in self.entries:
+            is_cst = name != "ordinary"
+            for idx, (group, base_lr) in enumerate(zip(opt.param_groups, base_lrs, strict=True)):
+                extra = (
+                    float(cst_group_mults.get(id(group), 1.0))
+                    if (is_cst and cst_group_mults is not None)
+                    else 1.0
+                )
+                new_lr = base_lr * mult * extra
                 if group["lr"] != new_lr:
                     group["lr"] = new_lr
+
+    def cst_param_groups(self) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for name, opt, _ in self.entries:
+            if name != "ordinary":
+                out.extend(opt.param_groups)
+        return out
 
     def step(self) -> None:
         for _, opt, _ in self.entries:
@@ -1268,6 +1285,7 @@ def build_optimizers(
     orthonormal_frame: bool = False,
     cst_matched_wd: bool = False,
     cst_wd_scale: float = 1.0,
+    cst_wd_fix_kappa: bool = False,
     ffn_lr_scale: float = 1.0,
     attn_lr_scale: float = 1.0,
     penalty_scale: float = 1.0,
@@ -1381,11 +1399,13 @@ def build_optimizers(
                     "input_center": eta_geom,
                     "input_shape": eta_geom,
                 }
-            amp_wd = (
-                (float(hidden_lr) / float(eta)) * float(hidden_wd) * float(cst_wd_scale)
-                if cst_matched_wd
-                else 0.0
-            )
+            if cst_matched_wd:
+                if cst_wd_fix_kappa:
+                    amp_wd = (5.0 * float(rho)) * float(hidden_wd) * float(cst_wd_scale)
+                else:
+                    amp_wd = (float(hidden_lr) / float(eta)) * float(hidden_wd) * float(cst_wd_scale)
+            else:
+                amp_wd = 0.0
             bucket_specs.append({
                 "key": key,
                 "params": params,
@@ -1393,6 +1413,7 @@ def build_optimizers(
                 "lam": lam,
                 "amp_wd": amp_wd,
                 "field_lrs": field_lrs,
+                "kappa": 1.0 / (5.0 * float(rho)),
             })
             cst_groups_meta[key] = {
                 "shape": [no, ni],
@@ -1421,6 +1442,7 @@ def build_optimizers(
                     "params": spec["params"],
                     "lr": spec["eta"],
                     "weight_decay": 0.0,
+                    "cst_kappa": spec["kappa"],
                 }
                 if any_amp_wd:
                     grp["amplitude_weight_decay"] = spec["amp_wd"]

@@ -266,6 +266,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         orthonormal_frame=getattr(args, "orthonormal_frame", False),
         cst_matched_wd=getattr(args, "cst_matched_wd", False),
         cst_wd_scale=getattr(args, "cst_wd_scale", 1.0),
+        cst_wd_fix_kappa=getattr(args, "cst_wd_fix_kappa", False),
         ffn_lr_scale=args.ffn_lr_scale,
         attn_lr_scale=args.attn_lr_scale,
         penalty_scale=args.penalty_scale,
@@ -299,6 +300,9 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         "capability": list(torch.cuda.get_device_capability(0)) if device == "cuda" else None,
         "effective_chunked_ce_size": model.chunked_ce_size,
         "freeze_xi": bool(getattr(args, "freeze_xi", False)),
+        "cst_wd_fix_kappa": bool(getattr(args, "cst_wd_fix_kappa", False)),
+        "cst_cool_mode": str(getattr(args, "cst_cool_mode", "none")),
+        "cst_cool_t0": float(getattr(args, "cst_cool_t0", 500.0)),
         "torchcst_sha256": _source_digest(),
     }
     (args.out / "run_meta.json").write_text(json.dumps(run_meta, indent=2) + "\n")
@@ -316,9 +320,48 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
     pending_events: list[tuple[int, Any, Any]] = []
     last_eval = init_eval
 
+    cst_cool_mode = str(getattr(args, "cst_cool_mode", "none"))
+    cst_cool_t0 = float(getattr(args, "cst_cool_t0", 500.0))
+    cst_groups = opt.cst_param_groups()
+    cst_a0_rms: dict[int, float] = {}
+    if cst_cool_mode == "norm_sqrt":
+        with torch.no_grad():
+            for grp in cst_groups:
+                sq_sum = 0.0
+                n_atoms = 0
+                for p in grp["params"]:
+                    a = p[:, 0].detach().float()
+                    sq_sum += float((a * a).sum().item())
+                    n_atoms += int(a.numel())
+                cst_a0_rms[id(grp)] = math.sqrt(sq_sum / max(1, n_atoms))
+    cst_cool_mults: dict[int, float] = {id(grp): 1.0 for grp in cst_groups}
+
     for step in range(start_step, args.max_steps):
         lr_mult = cosine_lr_multiplier(step, args.warmup_steps, args.max_steps, args.min_lr_ratio)
-        opt.set_lr_multiplier(lr_mult)
+        if cst_cool_mode == "norm_sqrt" and cst_groups:
+            if step > 0 and (step % 10 == 0):
+                with torch.no_grad():
+                    for grp in cst_groups:
+                        sq_sum = 0.0
+                        n_atoms = 0
+                        for p in grp["params"]:
+                            a = p[:, 0].detach().float()
+                            sq_sum += float((a * a).sum().item())
+                            n_atoms += int(a.numel())
+                        rms = math.sqrt(sq_sum / max(1, n_atoms))
+                        a0 = cst_a0_rms[id(grp)]
+                        cst_cool_mults[id(grp)] = min(1.0, math.sqrt(a0 / max(rms, 1e-12)))
+            opt.set_lr_multiplier(lr_mult, cst_cool_mults)
+        elif cst_cool_mode == "cool_t" and cst_groups:
+            dt_post = max(0, step - args.warmup_steps)
+            raw_cool = 1.0 / math.sqrt(1.0 + dt_post / max(cst_cool_t0, 1.0))
+            for grp in cst_groups:
+                kappa = float(grp.get("cst_kappa", 1.0))
+                floor = 1.0 / math.sqrt(max(kappa, 1.0))
+                cst_cool_mults[id(grp)] = max(floor, raw_cool)
+            opt.set_lr_multiplier(lr_mult, cst_cool_mults)
+        else:
+            opt.set_lr_multiplier(lr_mult)
 
         if is_cuda:
             start_ev = torch.cuda.Event(enable_timing=True)
@@ -388,6 +431,11 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
                 "train_ce": loss_val,
                 "grad_norm": grad_norm_val,
                 "lr_mult": lr_mult,
+                "cst_cool_mean": (
+                    round(sum(cst_cool_mults.values()) / len(cst_cool_mults), 4)
+                    if cst_cool_mults
+                    else 1.0
+                ),
                 "step_ms": round(dt * 1000.0, 2),
                 "tok_per_s": round(tok_per_step / max(dt, 1e-9), 1),
             }
@@ -461,6 +509,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--lr-rule", choices=["density", "legacy_ffn"], default="density")
     p.add_argument("--cst-lr-scale", type=float, default=1.0)
     p.add_argument("--cst-wd-scale", type=float, default=1.0)
+    p.add_argument("--cst-wd-fix-kappa", action="store_true")
+    p.add_argument("--cst-cool-mode", choices=["none", "norm_sqrt", "cool_t"], default="none")
+    p.add_argument("--cst-cool-t0", type=float, default=500.0)
     p.add_argument("--geom-gamma", type=float, default=None)
     p.add_argument("--cst-beta2", type=float, default=None)
     p.add_argument("--ffn-lr-scale", type=float, default=1.0)
