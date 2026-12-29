@@ -105,8 +105,13 @@ class ShardStream:
         span = self.micro_batch * self.seq_len
         global_micro = step_idx * grad_accum + micro_idx
         raw = self._slice_contiguous(global_micro * span, span + 1)
-        x = torch.from_numpy(raw[:-1].reshape(self.micro_batch, self.seq_len)).to(device, non_blocking=True)
-        y = torch.from_numpy(raw[1:].reshape(self.micro_batch, self.seq_len)).to(device, non_blocking=True)
+        raw_t = torch.from_numpy(raw)
+        if device == "cuda":
+            raw_dev = raw_t.pin_memory().to(device, non_blocking=True)
+        else:
+            raw_dev = raw_t.to(device)
+        x = raw_dev[:-1].view(self.micro_batch, self.seq_len)
+        y = raw_dev[1:].view(self.micro_batch, self.seq_len)
         return x, y
 
 
@@ -118,16 +123,16 @@ def evaluate_stream(
     device: str,
 ) -> dict[str, float]:
     model.eval()
-    total_loss = 0.0
+    total_loss = torch.zeros((), device=device, dtype=torch.float32)
     total_tokens = 0
     for i in range(eval_batches):
         x, y = val_stream.batch(i, 0, 1, device)
         _, loss = model(x, y)
         n = y.numel()
-        total_loss += float(loss.item()) * n
+        total_loss.add_(loss.detach(), alpha=float(n))
         total_tokens += n
     model.train()
-    ce = total_loss / max(1, total_tokens)
+    ce = float(total_loss.item()) / max(1, total_tokens)
     return {
         "val_ce": ce,
         "val_ppl": math.exp(min(ce, 20.0)),
@@ -180,6 +185,9 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         "kernel_plan": args.kernel_plan,
         "activation_dtype": args.activation_dtype,
         "grad_checkpoint": args.grad_checkpoint,
+        "selective_sdpa_checkpoint": bool(getattr(args, "selective_sdpa_checkpoint", False)),
+        "compile_ops": bool(getattr(args, "compile_ops", False)),
+        "chunked_ce_size": getattr(args, "chunked_ce_size", None),
         "kv_atom_rule": args.kv_atom_rule,
         "seed": args.seed,
     }
@@ -288,6 +296,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         "cuda_version": str(torch.version.cuda) if torch.version.cuda else None,
         "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu",
         "capability": list(torch.cuda.get_device_capability(0)) if device == "cuda" else None,
+        "effective_chunked_ce_size": model.chunked_ce_size,
         "freeze_xi": bool(getattr(args, "freeze_xi", False)),
         "torchcst_sha256": _source_digest(),
     }
@@ -298,62 +307,96 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
     init_eval = evaluate_stream(model, val_stream, args.eval_batches, device)
     print(f"[EVAL step={start_step}] {json.dumps(init_eval)}", flush=True)
 
-    sync = torch.cuda.synchronize if device == "cuda" else (lambda: None)
+    is_cuda = device == "cuda"
     tok_per_step = args.micro_batch * seq_len * args.grad_accum
+    inv_accum = 1.0 / float(args.grad_accum)
+    warmup_timing_step = start_step + min(2, args.max_steps // 4)
     step_times: list[float] = []
+    pending_events: list[tuple[int, Any, Any]] = []
     last_eval = init_eval
 
     for step in range(start_step, args.max_steps):
         lr_mult = cosine_lr_multiplier(step, args.warmup_steps, args.max_steps, args.min_lr_ratio)
         opt.set_lr_multiplier(lr_mult)
-        sync()
-        t0 = time.monotonic()
+
+        if is_cuda:
+            start_ev = torch.cuda.Event(enable_timing=True)
+            end_ev = torch.cuda.Event(enable_timing=True)
+            start_ev.record()
+        else:
+            t0 = time.monotonic()
 
         opt.zero_grad(set_to_none=True)
-        loss_accum = 0.0
+        loss_acc = torch.zeros((), device=device, dtype=torch.float32)
         for micro in range(args.grad_accum):
             x, y = train_stream.batch(step, micro, args.grad_accum, device)
             _, loss = model(x, y)
-            scaled = loss / float(args.grad_accum)
-            scaled.backward()
-            loss_accum += float(loss.detach().item()) / float(args.grad_accum)
+            (loss * inv_accum).backward()
+            loss_acc.add_(loss.detach(), alpha=inv_accum)
 
         if getattr(args, "freeze_xi", False):
             for _n, _p in model.named_parameters():
                 if _n.endswith(".atoms.p") and _p.grad is not None:
                     _p.grad[:, 1:].zero_()
-        grad_norm = float(torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip).item())
-        if not math.isfinite(loss_accum) or not math.isfinite(grad_norm):
-            raise FloatingPointError(f"non-finite step={step} loss={loss_accum} grad_norm={grad_norm}")
-        opt.step()
-        sync()
-        dt = time.monotonic() - t0
-        tokens_seen += tok_per_step
-        if step >= start_step + min(2, args.max_steps // 4):
-            step_times.append(dt)
+        grad_norm_t = torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
 
         step_num = step + 1
         should_log = (step_num == 1) or (step_num % args.log_every == 0) or (step_num == args.max_steps)
         should_eval = (step_num % args.eval_every == 0) or (step_num == args.max_steps)
         should_save = args.save_every > 0 and ((step_num % args.save_every == 0) or (step_num == args.max_steps))
+        need_host_stats = should_log or should_eval
 
-        record: dict[str, Any] = {
-            "step": step_num,
-            "tokens_seen": tokens_seen,
-            "train_ce": loss_accum,
-            "grad_norm": grad_norm,
-            "lr_mult": lr_mult,
-            "step_ms": round(dt * 1000.0, 2),
-            "tok_per_s": round(tok_per_step / max(dt, 1e-9), 1),
-        }
-        if device == "cuda":
-            record["peak_alloc_mib"] = round(torch.cuda.max_memory_allocated() / (1024**2), 1)
-            record["peak_res_mib"] = round(torch.cuda.max_memory_reserved() / (1024**2), 1)
-        if should_eval:
-            last_eval = evaluate_stream(model, val_stream, args.eval_batches, device)
-            record.update(last_eval)
-            record.update(_atom_health(model))
-        if should_log or should_eval:
+        if not is_cuda:
+            loss_val = float(loss_acc.item())
+            grad_norm_val = float(grad_norm_t.item())
+            if not math.isfinite(loss_val) or not math.isfinite(grad_norm_val):
+                raise FloatingPointError(
+                    f"non-finite step={step} loss={loss_val} grad_norm={grad_norm_val}"
+                )
+
+        opt.step()
+        tokens_seen += tok_per_step
+
+        if is_cuda:
+            end_ev.record()
+            pending_events.append((step, start_ev, end_ev))
+            if need_host_stats:
+                end_ev.synchronize()
+                dt = 0.0
+                for ev_step, s_ev, e_ev in pending_events:
+                    ev_dt = float(s_ev.elapsed_time(e_ev)) * 1e-3
+                    if ev_step >= warmup_timing_step:
+                        step_times.append(ev_dt)
+                    dt = ev_dt
+                pending_events.clear()
+                loss_val = float(loss_acc.item())
+                grad_norm_val = float(grad_norm_t.item())
+                if not math.isfinite(loss_val) or not math.isfinite(grad_norm_val):
+                    raise FloatingPointError(
+                        f"non-finite step={step} loss={loss_val} grad_norm={grad_norm_val}"
+                    )
+        else:
+            dt = time.monotonic() - t0
+            if step >= warmup_timing_step:
+                step_times.append(dt)
+
+        if need_host_stats:
+            record: dict[str, Any] = {
+                "step": step_num,
+                "tokens_seen": tokens_seen,
+                "train_ce": loss_val,
+                "grad_norm": grad_norm_val,
+                "lr_mult": lr_mult,
+                "step_ms": round(dt * 1000.0, 2),
+                "tok_per_s": round(tok_per_step / max(dt, 1e-9), 1),
+            }
+            if is_cuda:
+                record["peak_alloc_mib"] = round(torch.cuda.max_memory_allocated() / (1024**2), 1)
+                record["peak_res_mib"] = round(torch.cuda.max_memory_reserved() / (1024**2), 1)
+            if should_eval:
+                last_eval = evaluate_stream(model, val_stream, args.eval_batches, device)
+                record.update(last_eval)
+                record.update(_atom_health(model))
             with metrics_path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(record) + "\n")
             print(f"[STEP {step_num:06d}] {json.dumps(record)}", flush=True)
@@ -395,6 +438,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fp32-residual", action="store_true")
     p.add_argument("--mup-base-width", type=int, default=None)
     p.add_argument("--grad-checkpoint", action="store_true")
+    p.add_argument("--selective-sdpa-checkpoint", action="store_true")
+    p.add_argument("--compile-ops", action="store_true")
+    p.add_argument("--chunked-ce-size", type=int, default=None)
     p.add_argument("--data-dir", type=Path, default=None)
     p.add_argument("--synthetic", action="store_true")
     p.add_argument("--out", type=Path, required=True)

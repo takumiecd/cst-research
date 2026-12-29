@@ -8,6 +8,7 @@ activation I/O and opt-in FP8 (E4M3) / BF16 Split Fourier packed kernels.
 from __future__ import annotations
 
 import hashlib
+import inspect
 import math
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -205,6 +206,9 @@ class ModelConfig:
     kernel_plan: str = "packed_fp8"  # packed_fp8|packed_bf16|packed_retain_fp8|packed_retain_bf16|packed_fp32|auto_fp32
     activation_dtype: str = "bfloat16"  # "bfloat16" or "float32"
     grad_checkpoint: bool = False
+    selective_sdpa_checkpoint: bool = False
+    compile_ops: bool = False
+    chunked_ce_size: int | None = None
     residual_init_scale: bool = True
     residual_branch_scale: bool = False
     residual_branch_alpha: float = 0.5
@@ -229,7 +233,7 @@ class ModelConfig:
         return asdict(self)
 
     @classmethod
-    def from_preset(cls, name: str, **overrides: Any) -> "ModelConfig":
+    def from_preset(cls, name: str, **overrides: Any) -> ModelConfig:
         if name not in PRESETS:
             raise ValueError(f"unknown preset {name!r}; expected one of {tuple(PRESETS)}")
         fields = dict(PRESETS[name], preset=name)
@@ -237,21 +241,21 @@ class ModelConfig:
         return cls(**fields)
 
 
-def transfer_h(m: int | float) -> float:
+def transfer_h(m: float) -> float:
     """Two-point initial response scale H(m) from split-ffn-transfer-20261226."""
     if m <= 0:
         raise ValueError("atom multiplier m must be positive")
     return math.sqrt(TRANSFER_B * m + TRANSFER_C * m * m)
 
 
-def transfer_product(d: int, m: int | float) -> float:
+def transfer_product(d: int, m: float) -> float:
     """Target eta * movement_penalty product from split-ffn-grid-probe."""
     if d <= 0 or m <= 0:
         raise ValueError("width d and multiplier m must be positive")
     return TRANSFER_K0 * math.sqrt(m * d / TRANSFER_ANCHOR) / (d / 256.0)
 
 
-def atom_hyperparams(d: int, m: int | float, lr_scale: float = 1.0) -> tuple[float, float]:
+def atom_hyperparams(d: int, m: float, lr_scale: float = 1.0) -> tuple[float, float]:
     """Legacy FFN-anchored (eta_atom, movement_penalty) from split-ffn-transfer-20261226."""
     base_eta = TRANSFER_TARGET / transfer_h(m)
     eta = base_eta * lr_scale
@@ -336,19 +340,121 @@ def resolve_selector(plan_name: str, no: int, ni: int, device: str):
 
 
 _ModuleBase = nn.Module if nn is not None else object
+_HAS_F_RMS_NORM = hasattr(F, "rms_norm") if F is not None else False
+_SDPA_SUPPORTS_ENABLE_GQA: bool | None = None
+_COMPILED_OPS_CACHE: dict[str, Any] = {}
+
+
+def _sdpa_supports_enable_gqa() -> bool:
+    """Lazily detect whether PyTorch's SDPA supports native enable_gqa."""
+    global _SDPA_SUPPORTS_ENABLE_GQA
+    if _SDPA_SUPPORTS_ENABLE_GQA is None:
+        try:
+            q = torch.empty((1, 2, 1, 2), dtype=torch.float32)
+            k = torch.empty((1, 1, 1, 2), dtype=torch.float32)
+            v = torch.empty((1, 1, 1, 2), dtype=torch.float32)
+            F.scaled_dot_product_attention(q, k, v, is_causal=True, enable_gqa=True)
+            _SDPA_SUPPORTS_ENABLE_GQA = True
+        except TypeError:
+            _SDPA_SUPPORTS_ENABLE_GQA = False
+    return _SDPA_SUPPORTS_ENABLE_GQA
+
+
+def _get_compiled_op(name: str, fn: Any) -> Any:
+    """Return a lazily cached torch.compile wrapper for a pure-PyTorch helper."""
+    op = _COMPILED_OPS_CACHE.get(name)
+    if op is None:
+        if torch is not None and hasattr(torch, "compile"):
+            op = torch.compile(fn)
+        else:
+            op = fn
+        _COMPILED_OPS_CACHE[name] = op
+    return op
+
+
+def _rms_norm_tensor(
+    x: torch.Tensor, weight: torch.Tensor, eps: float
+) -> torch.Tensor:
+    """Functional RMSNorm using F.rms_norm when available, with exact FP32 fallback."""
+    if _HAS_F_RMS_NORM:
+        w = weight if weight.dtype == x.dtype else weight.to(x.dtype)
+        return F.rms_norm(x, (weight.shape[0],), w, eps)
+    dtype = x.dtype
+    x_f32 = x.float()
+    norm = x_f32 * torch.rsqrt(x_f32.pow(2).mean(dim=-1, keepdim=True) + eps)
+    return (norm * weight.float()).to(dtype)
+
+
+def _norm_cast_impl(
+    x: torch.Tensor,
+    norm_weight: torch.Tensor,
+    eps: float,
+    fp32_residual: bool,
+    act_dtype: torch.dtype,
+) -> torch.Tensor:
+    h = _rms_norm_tensor(x, norm_weight, eps)
+    if fp32_residual and h.dtype != act_dtype:
+        h = h.to(act_dtype)
+    return h
+
+
+def _res_add_impl(
+    x: torch.Tensor,
+    delta: torch.Tensor,
+    branch_scale: float,
+    fp32_residual: bool,
+) -> torch.Tensor:
+    if fp32_residual:
+        xf = x.float()
+        df = delta.float()
+        return xf + (df * branch_scale if branch_scale != 1.0 else df)
+    return x + (delta * branch_scale if branch_scale != 1.0 else delta)
+
+
+def _res_norm_cast_impl(
+    x: torch.Tensor,
+    delta: torch.Tensor,
+    norm_weight: torch.Tensor,
+    eps: float,
+    branch_scale: float,
+    fp32_residual: bool,
+    act_dtype: torch.dtype,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    x_next = _res_add_impl(x, delta, branch_scale, fp32_residual)
+    h_next = _norm_cast_impl(x_next, norm_weight, eps, fp32_residual, act_dtype)
+    return x_next, h_next
+
+
+def _swiglu_impl(gate: torch.Tensor, up: torch.Tensor) -> torch.Tensor:
+    return F.silu(gate) * up
+
+
+def _gelu_impl(up: torch.Tensor) -> torch.Tensor:
+    return F.gelu(up)
+
+
+def _sdpa_causal(
+    q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, kv_repeat: int
+) -> torch.Tensor:
+    if kv_repeat > 1:
+        if _sdpa_supports_enable_gqa():
+            return F.scaled_dot_product_attention(
+                q, k, v, is_causal=True, enable_gqa=True
+            )
+        k = k.repeat_interleave(kv_repeat, dim=1)
+        v = v.repeat_interleave(kv_repeat, dim=1)
+    return F.scaled_dot_product_attention(q, k, v, is_causal=True)
 
 
 class RMSNorm(_ModuleBase):
     def __init__(self, dim: int, eps: float = 1e-6):
         super().__init__()
-        self.eps = eps
+        self.dim = int(dim)
+        self.eps = float(eps)
         self.weight = nn.Parameter(torch.ones(dim))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        dtype = x.dtype
-        x_f32 = x.float()
-        norm = x_f32 * torch.rsqrt(x_f32.pow(2).mean(dim=-1, keepdim=True) + self.eps)
-        return (norm * self.weight.float()).to(dtype)
+        return _rms_norm_tensor(x, self.weight, self.eps)
 
 
 class RotaryEmbedding(_ModuleBase):
@@ -370,10 +476,37 @@ class RotaryEmbedding(_ModuleBase):
         return self.cos_cached[:seq_len], self.sin_cached[:seq_len]
 
 
-def apply_rope(
+def apply_rope_bthd(
     x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor
 ) -> torch.Tensor:
-    """Apply rotary position embedding to x [B, H, T, D_h] in FP32 and cast back."""
+    """Apply rotary position embedding directly to contiguous x [B, T, H, D_h] in FP32."""
+    dtype = x.dtype
+    xf = x.float()
+    x1 = xf[..., ::2]
+    x2 = xf[..., 1::2]
+    c = cos[None, :, None, :]
+    s = sin[None, :, None, :]
+    out1 = x1 * c - x2 * s
+    out2 = x1 * s + x2 * c
+    return torch.stack((out1, out2), dim=-1).flatten(-2).to(dtype)
+
+
+def apply_rope(
+    x: torch.Tensor,
+    cos: torch.Tensor,
+    sin: torch.Tensor,
+    *,
+    layout: str = "bhtd",
+) -> torch.Tensor:
+    """Apply rotary position embedding in FP32 and cast back.
+
+    Supports ``layout="bhtd"`` (default, ``[B, H, T, D_h]``) and
+    ``layout="bthd"`` (``[B, T, H, D_h]``) to avoid transpose copies.
+    """
+    if layout == "bthd":
+        return apply_rope_bthd(x, cos, sin)
+    if layout != "bhtd":
+        raise ValueError(f"unsupported RoPE layout {layout!r}; expected 'bhtd' or 'bthd'")
     dtype = x.dtype
     xf = x.float()
     x1 = xf[..., ::2]
@@ -383,6 +516,150 @@ def apply_rope(
     out1 = x1 * c - x2 * s
     out2 = x1 * s + x2 * c
     return torch.stack((out1, out2), dim=-1).flatten(-2).to(dtype)
+
+
+def _qknorm_rope_impl(
+    q: torch.Tensor,
+    k: torch.Tensor,
+    cos: torch.Tensor,
+    sin: torch.Tensor,
+    q_norm_weight: torch.Tensor | None,
+    k_norm_weight: torch.Tensor | None,
+    eps: float,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    if q_norm_weight is not None:
+        q = _rms_norm_tensor(q, q_norm_weight, eps)
+    if k_norm_weight is not None:
+        k = _rms_norm_tensor(k, k_norm_weight, eps)
+    q = apply_rope_bthd(q, cos, sin)
+    k = apply_rope_bthd(k, cos, sin)
+    return q, k
+
+
+class _ChunkedLinearCrossEntropy(
+    torch.autograd.Function if torch is not None else object
+):
+    """Exact memory-efficient chunked LM-head linear projection + cross-entropy.
+
+    Processes ``chunk_size`` tokens at a time without materializing the full
+    ``[B * T, V]`` logits tensor or retaining it between forward and backward.
+    CUDA-Graph-safe (zero host-device syncs).
+    """
+
+    @staticmethod
+    def forward(
+        ctx,
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        targets: torch.Tensor,
+        logit_scale: float,
+        chunk_size: int,
+        ignore_index: int,
+    ) -> torch.Tensor:
+        d = x.shape[-1]
+        x_flat = x.reshape(-1, d)
+        t_flat = targets.reshape(-1)
+        n_tokens = x_flat.shape[0]
+        w_cast = weight if weight.dtype == x_flat.dtype else weight.to(x_flat.dtype)
+
+        loss_sum = torch.zeros((), device=x.device, dtype=torch.float32)
+        for start in range(0, n_tokens, chunk_size):
+            end = min(start + chunk_size, n_tokens)
+            logits_c = F.linear(x_flat[start:end], w_cast)
+            if logit_scale != 1.0:
+                logits_c = logits_c * logit_scale
+            loss_sum = loss_sum + F.cross_entropy(
+                logits_c.float(),
+                t_flat[start:end],
+                ignore_index=ignore_index,
+                reduction="sum",
+            )
+
+        valid_count = (t_flat != ignore_index).sum()
+        denom = valid_count.clamp_min(1).to(torch.float32)
+        loss = torch.where(valid_count > 0, loss_sum / denom, torch.zeros_like(loss_sum))
+
+        ctx.save_for_backward(x, weight, targets, valid_count)
+        ctx.logit_scale = float(logit_scale)
+        ctx.chunk_size = int(chunk_size)
+        ctx.ignore_index = int(ignore_index)
+        return loss
+
+    @staticmethod
+    def backward(ctx, grad_output: torch.Tensor):
+        x, weight, targets, valid_count = ctx.saved_tensors
+        logit_scale: float = ctx.logit_scale
+        chunk_size: int = ctx.chunk_size
+        ignore_index: int = ctx.ignore_index
+        need_dx, need_dw = ctx.needs_input_grad[0], ctx.needs_input_grad[1]
+
+        if not need_dx and not need_dw:
+            return None, None, None, None, None, None
+
+        d = x.shape[-1]
+        x_flat = x.reshape(-1, d)
+        t_flat = targets.reshape(-1)
+        n_tokens = x_flat.shape[0]
+        w_cast = weight if weight.dtype == x_flat.dtype else weight.to(x_flat.dtype)
+
+        grad_x_flat = torch.empty_like(x_flat) if need_dx else None
+        grad_w = torch.zeros_like(weight) if need_dw else None
+
+        denom = valid_count.clamp_min(1).to(torch.float32)
+        scale = torch.where(
+            valid_count > 0,
+            grad_output.float() * (logit_scale / denom),
+            torch.zeros((), device=x.device, dtype=torch.float32),
+        )
+        same_w_dtype = weight.dtype == x_flat.dtype
+
+        for start in range(0, n_tokens, chunk_size):
+            end = min(start + chunk_size, n_tokens)
+            x_c = x_flat[start:end]
+            t_c = t_flat[start:end]
+
+            logits_c = F.linear(x_c, w_cast)
+            if logit_scale != 1.0:
+                logits_c = logits_c * logit_scale
+
+            probs_c = torch.softmax(logits_c.float(), dim=-1)
+            del logits_c
+            valid = t_c != ignore_index
+            safe_t = t_c.clamp_min(0)
+            valid_f = valid.to(probs_c.dtype)
+            probs_c.scatter_add_(1, safe_t.unsqueeze(1), (-valid_f).unsqueeze(1))
+            probs_c.mul_((valid_f * scale).unsqueeze(1))
+
+            d_logits = probs_c if probs_c.dtype == x_flat.dtype else probs_c.to(x_flat.dtype)
+            del probs_c
+            if need_dx:
+                grad_x_flat[start:end] = torch.mm(d_logits, w_cast)
+            if need_dw:
+                if same_w_dtype:
+                    grad_w.addmm_(d_logits.t(), x_c)
+                else:
+                    grad_w.add_(torch.mm(d_logits.t(), x_c))
+            del d_logits
+
+        grad_x = grad_x_flat.view_as(x) if need_dx else None
+        return grad_x, grad_w, None, None, None, None
+
+
+def chunked_linear_cross_entropy(
+    x: torch.Tensor,
+    weight: torch.Tensor,
+    targets: torch.Tensor,
+    *,
+    logit_scale: float = 1.0,
+    chunk_size: int = 2048,
+    ignore_index: int = -100,
+) -> torch.Tensor:
+    """Exact chunked LM-head linear + cross-entropy loss with bounded peak VRAM."""
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be positive")
+    return _ChunkedLinearCrossEntropy.apply(
+        x, weight, targets, float(logit_scale), int(chunk_size), int(ignore_index)
+    )
 
 
 def _deterministic_site_seed(base_seed: int, name: str) -> int:
@@ -448,7 +725,7 @@ def _make_linear(
             target_atoms = cfg.vo_mult * cfg.d_model
         else:
             raise ValueError(f"unknown role {role!r}")
-        rank = max(1, int(round((5.0 * target_atoms) / float(out_features + in_features))))
+        rank = max(1, round((5.0 * target_atoms) / float(out_features + in_features)))
         layer = LowRankLinear(in_features, out_features, rank, residual_scale=residual_scale)
         return layer, 0
 
@@ -507,10 +784,27 @@ class ModernCSTBlock(_ModuleBase):
             else 1.0
         )
         self.fp32_residual = bool(cfg.fp32_residual)
+        self.selective_sdpa_checkpoint = bool(cfg.selective_sdpa_checkpoint)
+        self.compile_ops = bool(cfg.compile_ops)
         self.act_dtype = (
             torch.bfloat16 if (cfg.activation_dtype == "bfloat16" and device == "cuda") else torch.float32
         )
         self.sites: dict[str, int] = {}
+
+        if self.compile_ops:
+            self._norm_cast_op = _get_compiled_op("norm_cast", _norm_cast_impl)
+            self._res_norm_cast_op = _get_compiled_op("res_norm_cast", _res_norm_cast_impl)
+            self._res_add_op = _get_compiled_op("res_add", _res_add_impl)
+            self._qknorm_rope_op = _get_compiled_op("qknorm_rope", _qknorm_rope_impl)
+            self._swiglu_op = _get_compiled_op("swiglu", _swiglu_impl)
+            self._gelu_op = _get_compiled_op("gelu", _gelu_impl)
+        else:
+            self._norm_cast_op = _norm_cast_impl
+            self._res_norm_cast_op = _res_norm_cast_impl
+            self._res_add_op = _res_add_impl
+            self._qknorm_rope_op = _qknorm_rope_impl
+            self._swiglu_op = _swiglu_impl
+            self._gelu_op = _gelu_impl
 
         self.norm1 = RMSNorm(cfg.d_model, eps=cfg.rms_norm_eps)
         self.norm2 = RMSNorm(cfg.d_model, eps=cfg.rms_norm_eps)
@@ -546,49 +840,85 @@ class ModernCSTBlock(_ModuleBase):
 
     def _linear(self, mod: nn.Module, x: torch.Tensor) -> torch.Tensor:
         if isinstance(mod, nn.Linear) and mod.weight.dtype != x.dtype:
+            if (
+                x.is_cuda
+                and x.dtype in (torch.bfloat16, torch.float16)
+                and mod.weight.dtype == torch.float32
+            ):
+                with torch.amp.autocast("cuda", dtype=x.dtype):
+                    return mod(x)
             return F.linear(x, mod.weight.to(x.dtype))
         return mod(x)
+
+    def _qknorm_rope_sdpa(
+        self,
+        q: torch.Tensor,
+        k: torch.Tensor,
+        v: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        q_norm_weight: torch.Tensor | None,
+        k_norm_weight: torch.Tensor | None,
+    ) -> torch.Tensor:
+        b, t = q.shape[0], q.shape[1]
+        q, k = self._qknorm_rope_op(
+            q, k, cos, sin, q_norm_weight, k_norm_weight, self.cfg.rms_norm_eps
+        )
+        attn = _sdpa_causal(
+            q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2), self.kv_repeat
+        )
+        return attn.transpose(1, 2).contiguous().view(b, t, self.num_heads * self.head_dim)
 
     def forward(
         self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor
     ) -> torch.Tensor:
-        b, t, d = x.shape
-        h = self.norm1(x).to(self.act_dtype) if self.fp32_residual else self.norm1(x)
+        b, t, _ = x.shape
+        h = self._norm_cast_op(
+            x, self.norm1.weight, self.norm1.eps, self.fp32_residual, self.act_dtype
+        )
         q = self._linear(self.q, h).view(b, t, self.num_heads, self.head_dim)
         k = self._linear(self.k, h).view(b, t, self.num_kv_heads, self.head_dim)
         v = self._linear(self.v, h).view(b, t, self.num_kv_heads, self.head_dim)
 
-        if self.q_norm is not None:
-            q = self.q_norm(q)
-            k = self.k_norm(k)
+        q_w = self.q_norm.weight if self.q_norm is not None else None
+        k_w = self.k_norm.weight if self.k_norm is not None else None
+        if (
+            self.selective_sdpa_checkpoint
+            and not self.cfg.grad_checkpoint
+            and self.training
+        ):
+            attn_out = checkpoint(
+                self._qknorm_rope_sdpa,
+                q,
+                k,
+                v,
+                cos,
+                sin,
+                q_w,
+                k_w,
+                use_reentrant=False,
+            )
+        else:
+            attn_out = self._qknorm_rope_sdpa(q, k, v, cos, sin, q_w, k_w)
 
-        q = apply_rope(q.transpose(1, 2), cos, sin)
-        k = apply_rope(k.transpose(1, 2), cos, sin)
-        v = v.transpose(1, 2)
-
-        if self.kv_repeat > 1:
-            k = k.repeat_interleave(self.kv_repeat, dim=1)
-            v = v.repeat_interleave(self.kv_repeat, dim=1)
-
-        attn = F.scaled_dot_product_attention(q, k, v, is_causal=True)
-        attn_out = attn.transpose(1, 2).contiguous().view(b, t, d)
         o_out = self._linear(self.o, attn_out)
-        if self.fp32_residual:
-            x = x.float() + o_out.float() * self.branch_scale
-        else:
-            x = x + (o_out * self.branch_scale if self.branch_scale != 1.0 else o_out)
-
-        h2 = self.norm2(x).to(self.act_dtype) if self.fp32_residual else self.norm2(x)
+        x, h2 = self._res_norm_cast_op(
+            x,
+            o_out,
+            self.norm2.weight,
+            self.norm2.eps,
+            self.branch_scale,
+            self.fp32_residual,
+            self.act_dtype,
+        )
         if self.mlp_type == "swiglu":
-            mlp_hidden = F.silu(self._linear(self.gate, h2)) * self._linear(self.up, h2)
+            mlp_hidden = self._swiglu_op(
+                self._linear(self.gate, h2), self._linear(self.up, h2)
+            )
         else:
-            mlp_hidden = F.gelu(self._linear(self.up, h2))
+            mlp_hidden = self._gelu_op(self._linear(self.up, h2))
         d_out = self._linear(self.down, mlp_hidden)
-        if self.fp32_residual:
-            x = x.float() + d_out.float() * self.branch_scale
-        else:
-            x = x + (d_out * self.branch_scale if self.branch_scale != 1.0 else d_out)
-        return x
+        return self._res_add_op(x, d_out, self.branch_scale, self.fp32_residual)
 
 
 class ModernAllCSTLLM(_ModuleBase):
@@ -597,6 +927,11 @@ class ModernAllCSTLLM(_ModuleBase):
         self.cfg = cfg
         self.act_dtype = (
             torch.bfloat16 if (cfg.activation_dtype == "bfloat16" and device == "cuda") else torch.float32
+        )
+        self.chunked_ce_size = (
+            (2048 if device == "cuda" else 0)
+            if cfg.chunked_ce_size is None
+            else int(cfg.chunked_ce_size)
         )
         torch.manual_seed(cfg.seed)
         self.embed = nn.Embedding(cfg.vocab_size, cfg.d_model)
@@ -621,8 +956,10 @@ class ModernAllCSTLLM(_ModuleBase):
         self,
         input_ids: torch.Tensor,
         targets: torch.Tensor | None = None,
+        *,
+        return_logits: bool = False,
     ) -> tuple[torch.Tensor | None, torch.Tensor | None]:
-        b, t = input_ids.shape
+        _, t = input_ids.shape
         x = self.embed(input_ids).to(self.act_dtype)
         cos, sin = self.rope(t)
         for blk in self.blocks:
@@ -631,17 +968,59 @@ class ModernAllCSTLLM(_ModuleBase):
             else:
                 x = blk(x, cos, sin)
         x = self.final_norm(x)
-        if self.cfg.fp32_residual:
+        if self.cfg.fp32_residual and x.dtype != self.act_dtype:
             x = x.to(self.act_dtype)
         head_w = self.embed.weight if self.lm_head is None else self.lm_head.weight
-        logits = F.linear(x, head_w.to(x.dtype))
-        if self.cfg.mup_base_width is not None:
-            m_w = float(self.cfg.d_model) / float(self.cfg.mup_base_width)
-            if m_w != 1.0:
-                logits = logits * (1.0 / m_w)
+        logit_scale = (
+            float(self.cfg.mup_base_width) / float(self.cfg.d_model)
+            if self.cfg.mup_base_width is not None
+            else 1.0
+        )
+
+        if targets is not None and not return_logits:
+            if self.chunked_ce_size > 0:
+                loss = chunked_linear_cross_entropy(
+                    x,
+                    head_w,
+                    targets,
+                    logit_scale=logit_scale,
+                    chunk_size=self.chunked_ce_size,
+                )
+                return None, loss
+            if (
+                x.is_cuda
+                and x.dtype in (torch.bfloat16, torch.float16)
+                and head_w.dtype == torch.float32
+            ):
+                with torch.amp.autocast("cuda", dtype=x.dtype):
+                    logits = F.linear(x, head_w)
+            else:
+                w = head_w if head_w.dtype == x.dtype else head_w.to(x.dtype)
+                logits = F.linear(x, w)
+            if logit_scale != 1.0:
+                logits = logits * logit_scale
+            loss = F.cross_entropy(
+                logits.float().view(-1, self.cfg.vocab_size), targets.view(-1)
+            )
+            return None, loss
+
+        if (
+            x.is_cuda
+            and x.dtype in (torch.bfloat16, torch.float16)
+            and head_w.dtype == torch.float32
+        ):
+            with torch.amp.autocast("cuda", dtype=x.dtype):
+                logits = F.linear(x, head_w)
+        else:
+            w = head_w if head_w.dtype == x.dtype else head_w.to(x.dtype)
+            logits = F.linear(x, w)
+        if logit_scale != 1.0:
+            logits = logits * logit_scale
         if targets is None:
             return logits, None
-        loss = F.cross_entropy(logits.float().view(-1, self.cfg.vocab_size), targets.view(-1))
+        loss = F.cross_entropy(
+            logits.float().view(-1, self.cfg.vocab_size), targets.view(-1)
+        )
         return logits, loss
 
 
@@ -807,7 +1186,9 @@ class MultiOptimizer:
     def set_lr_multiplier(self, mult: float) -> None:
         for _, opt, base_lrs in self.entries:
             for group, base_lr in zip(opt.param_groups, base_lrs, strict=True):
-                group["lr"] = base_lr * mult
+                new_lr = base_lr * mult
+                if group["lr"] != new_lr:
+                    group["lr"] = new_lr
 
     def step(self) -> None:
         for _, opt, _ in self.entries:
@@ -825,6 +1206,53 @@ class MultiOptimizer:
     def load_state_dict(self, state: dict[str, Any]) -> None:
         for name, opt, _ in self.entries:
             opt.load_state_dict(state[name])
+
+
+def _all_cuda_params(groups: list[dict[str, Any]]) -> bool:
+    has_any = False
+    for g in groups:
+        for p in g["params"]:
+            has_any = True
+            if not p.is_cuda:
+                return False
+    return has_any
+
+
+def _adamw_fused_kwargs(groups: list[dict[str, Any]]) -> dict[str, Any]:
+    if not _all_cuda_params(groups):
+        return {}
+    try:
+        sig = inspect.signature(torch.optim.AdamW.__init__)
+    except (TypeError, ValueError):
+        return {}
+    return {"fused": True} if "fused" in sig.parameters else {}
+
+
+def _cst_fused_kwargs(opt_cls: Any, groups: list[dict[str, Any]]) -> dict[str, Any]:
+    if not _all_cuda_params(groups):
+        return {}
+    try:
+        sig = inspect.signature(opt_cls.__init__)
+        params = sig.parameters
+        accepts_fused = ("fused" in params) or any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+        )
+    except (TypeError, ValueError):
+        accepts_fused = False
+    if not accepts_fused:
+        return {}
+    base_cls = (
+        torch.optim.AdamW
+        if isinstance(opt_cls, type) and issubclass(opt_cls, torch.optim.AdamW)
+        else torch.optim.Adam
+    )
+    try:
+        base_sig = inspect.signature(base_cls.__init__)
+        if "fused" not in base_sig.parameters:
+            return {}
+    except (TypeError, ValueError):
+        return {}
+    return {"fused": True}
 
 
 def build_optimizers(
@@ -910,13 +1338,17 @@ def build_optimizers(
             ordinary_base_lrs.append(boundary_lr)
         if ordinary_groups:
             if ordinary_optimizer == "adamw":
-                opt_ord = torch.optim.AdamW(ordinary_groups, betas=betas)
+                fused_kw = _adamw_fused_kwargs(ordinary_groups)
+                opt_ord = torch.optim.AdamW(ordinary_groups, betas=betas, **fused_kw)
+                meta["ordinary_fused"] = bool(fused_kw.get("fused", False))
             elif ordinary_optimizer == "adamw8bit":
                 import bitsandbytes as bnb
 
                 opt_ord = bnb.optim.AdamW8bit(ordinary_groups, betas=betas)
+                meta["ordinary_fused"] = False
             elif ordinary_optimizer == "cpu_fp32_adamw":
                 opt_ord = OffloadFP32AdamW(ordinary_groups, betas=betas)
+                meta["ordinary_fused"] = False
             else:
                 raise ValueError(f"unknown ordinary_optimizer {ordinary_optimizer!r}")
             entries.append(("ordinary", opt_ord, ordinary_base_lrs))
@@ -928,7 +1360,9 @@ def build_optimizers(
             buckets = merged
 
         cst_groups_meta: dict[str, Any] = {}
-        for idx, ((no, ni, atoms, mean_amp), params) in enumerate(sorted(buckets.items())):
+        sorted_buckets = sorted(buckets.items())
+        bucket_specs: list[dict[str, Any]] = []
+        for idx, ((no, ni, atoms, mean_amp), params) in enumerate(sorted_buckets):
             eta, lam, rho, eta_geom = density_layer_hyperparams(
                 no, ni, atoms, mean_amp, hidden_lr,
                 lr_scale=cst_lr_scale,
@@ -947,32 +1381,14 @@ def build_optimizers(
                     "input_shape": eta_geom,
                 }
             amp_wd = (float(hidden_lr) / float(eta)) * float(hidden_wd) if cst_matched_wd else 0.0
-            if amp_wd > 0.0:
-                opt_cst = CSTAdamW(
-                    [{"params": params, "lr": eta, "weight_decay": 0.0, "amplitude_weight_decay": amp_wd}],
-                    model=model,
-                    lr=eta,
-                    betas=cst_betas,
-                    amplitude_weight_decay=amp_wd,
-                    movement_penalty=lam,
-                    transport_first=True,
-                    transport_second=False,
-                    orthonormal_frame=bool(orthonormal_frame),
-                    field_lrs=field_lrs,
-                )
-            else:
-                opt_cst = CSTAdam(
-                    [{"params": params, "lr": eta, "weight_decay": 0.0}],
-                    model=model,
-                    lr=eta,
-                    betas=cst_betas,
-                    movement_penalty=lam,
-                    transport_first=True,
-                    transport_second=False,
-                    orthonormal_frame=bool(orthonormal_frame),
-                    field_lrs=field_lrs,
-                )
-            entries.append((key, opt_cst, [eta]))
+            bucket_specs.append({
+                "key": key,
+                "params": params,
+                "eta": eta,
+                "lam": lam,
+                "amp_wd": amp_wd,
+                "field_lrs": field_lrs,
+            })
             cst_groups_meta[key] = {
                 "shape": [no, ni],
                 "atoms": atoms,
@@ -987,6 +1403,103 @@ def build_optimizers(
                 "tensors": len(params),
                 "beta2": cst_betas[1],
             }
+
+        consolidate_cst = bool(
+            bucket_specs and orthonormal_frame and float(penalty_scale) == 0.0
+        )
+        if consolidate_cst:
+            any_amp_wd = any(spec["amp_wd"] > 0.0 for spec in bucket_specs)
+            cst_param_groups: list[dict[str, Any]] = []
+            cst_base_lrs: list[float] = []
+            for spec in bucket_specs:
+                grp: dict[str, Any] = {
+                    "params": spec["params"],
+                    "lr": spec["eta"],
+                    "weight_decay": 0.0,
+                }
+                if any_amp_wd:
+                    grp["amplitude_weight_decay"] = spec["amp_wd"]
+                cst_param_groups.append(grp)
+                cst_base_lrs.append(spec["eta"])
+            opt_cls = CSTAdamW if any_amp_wd else CSTAdam
+            cst_fused_kw = _cst_fused_kwargs(opt_cls, cst_param_groups)
+            if any_amp_wd:
+                opt_cst = CSTAdamW(
+                    cst_param_groups,
+                    model=model,
+                    lr=cst_base_lrs[0],
+                    betas=cst_betas,
+                    amplitude_weight_decay=0.0,
+                    movement_penalty=0.0,
+                    transport_first=True,
+                    transport_second=False,
+                    orthonormal_frame=True,
+                    field_lrs=None,
+                    **cst_fused_kw,
+                )
+            else:
+                opt_cst = CSTAdam(
+                    cst_param_groups,
+                    model=model,
+                    lr=cst_base_lrs[0],
+                    betas=cst_betas,
+                    movement_penalty=0.0,
+                    transport_first=True,
+                    transport_second=False,
+                    orthonormal_frame=True,
+                    field_lrs=None,
+                    **cst_fused_kw,
+                )
+            entries.append(("cst_all", opt_cst, cst_base_lrs))
+            meta["cst_consolidated"] = True
+            meta["cst_optimizer_count"] = 1
+            meta["cst_fused"] = bool(cst_fused_kw.get("fused", False))
+        else:
+            any_cst_fused = False
+            for spec in bucket_specs:
+                eta = spec["eta"]
+                lam = spec["lam"]
+                amp_wd = spec["amp_wd"]
+                field_lrs = spec["field_lrs"]
+                params = spec["params"]
+                if amp_wd > 0.0:
+                    grp = [{"params": params, "lr": eta, "weight_decay": 0.0, "amplitude_weight_decay": amp_wd}]
+                    cst_fused_kw = _cst_fused_kwargs(CSTAdamW, grp)
+                    opt_cst = CSTAdamW(
+                        grp,
+                        model=model,
+                        lr=eta,
+                        betas=cst_betas,
+                        amplitude_weight_decay=amp_wd,
+                        movement_penalty=lam,
+                        transport_first=True,
+                        transport_second=False,
+                        orthonormal_frame=bool(orthonormal_frame),
+                        field_lrs=field_lrs,
+                        **cst_fused_kw,
+                    )
+                else:
+                    grp = [{"params": params, "lr": eta, "weight_decay": 0.0}]
+                    cst_fused_kw = _cst_fused_kwargs(CSTAdam, grp)
+                    opt_cst = CSTAdam(
+                        grp,
+                        model=model,
+                        lr=eta,
+                        betas=cst_betas,
+                        movement_penalty=lam,
+                        transport_first=True,
+                        transport_second=False,
+                        orthonormal_frame=bool(orthonormal_frame),
+                        field_lrs=field_lrs,
+                        **cst_fused_kw,
+                    )
+                any_cst_fused = any_cst_fused or bool(cst_fused_kw.get("fused", False))
+                entries.append((spec["key"], opt_cst, [eta]))
+            if bucket_specs:
+                meta["cst_consolidated"] = False
+                meta["cst_optimizer_count"] = len(bucket_specs)
+                meta["cst_fused"] = any_cst_fused
+
         if cst_groups_meta:
             meta["cst_groups"] = cst_groups_meta
             meta["cst_tensors"] = sum(g["tensors"] for g in cst_groups_meta.values())
@@ -1040,11 +1553,14 @@ def build_optimizers(
         ordinary_base_lrs.append(base_lr)
     if ordinary_groups:
         if ordinary_optimizer == "adamw":
-            opt_ord = torch.optim.AdamW(ordinary_groups, betas=betas)
+            fused_kw = _adamw_fused_kwargs(ordinary_groups)
+            opt_ord = torch.optim.AdamW(ordinary_groups, betas=betas, **fused_kw)
+            meta["ordinary_fused"] = bool(fused_kw.get("fused", False))
         elif ordinary_optimizer == "adamw8bit":
             import bitsandbytes as bnb
 
             opt_ord = bnb.optim.AdamW8bit(ordinary_groups, betas=betas)
+            meta["ordinary_fused"] = False
         else:
             raise ValueError(f"unknown ordinary_optimizer {ordinary_optimizer!r}")
         entries.append(("ordinary", opt_ord, ordinary_base_lrs))
