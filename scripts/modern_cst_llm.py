@@ -1113,34 +1113,34 @@ class OffloadFP32AdamW:
                 elif p.grad is not None:
                     p.grad.zero_()
 
-    @torch.no_grad()
     def step(self) -> None:
-        b1, b2 = self.betas
-        eps = self.eps
-        for group in self.param_groups:
-            lr = float(group["lr"])
-            wd = float(group["weight_decay"])
-            for p in group["params"]:
-                if p.grad is None:
-                    continue
-                st = self._state[id(p)]
-                st["step"] += 1
-                t = st["step"]
-                grad = p.grad.detach().to(device="cpu", dtype=torch.float32)
-                p.grad = None
-                master = st["master"]
-                m = st["m"]
-                v = st["v"]
-                if wd != 0.0:
-                    master.mul_(1.0 - lr * wd)
-                m.mul_(b1).add_(grad, alpha=1.0 - b1)
-                v.mul_(b2).addcmul_(grad, grad, value=1.0 - b2)
-                bc1 = 1.0 - b1**t
-                bc2 = 1.0 - b2**t
-                step_size = lr / bc1
-                denom = (v.sqrt() / math.sqrt(bc2)).add_(eps)
-                master.addcdiv_(m, denom, value=-step_size)
-                p.data.copy_(master.to(dtype=p.dtype), non_blocking=False)
+        with torch.no_grad():
+            b1, b2 = self.betas
+            eps = self.eps
+            for group in self.param_groups:
+                lr = float(group["lr"])
+                wd = float(group["weight_decay"])
+                for p in group["params"]:
+                    if p.grad is None:
+                        continue
+                    st = self._state[id(p)]
+                    st["step"] += 1
+                    t = st["step"]
+                    grad = p.grad.detach().to(device="cpu", dtype=torch.float32)
+                    p.grad = None
+                    master = st["master"]
+                    m = st["m"]
+                    v = st["v"]
+                    if wd != 0.0:
+                        master.mul_(1.0 - lr * wd)
+                    m.mul_(b1).add_(grad, alpha=1.0 - b1)
+                    v.mul_(b2).addcmul_(grad, grad, value=1.0 - b2)
+                    bc1 = 1.0 - b1**t
+                    bc2 = 1.0 - b2**t
+                    step_size = lr / bc1
+                    denom = (v.sqrt() / math.sqrt(bc2)).add_(eps)
+                    master.addcdiv_(m, denom, value=-step_size)
+                    p.data.copy_(master.to(dtype=p.dtype), non_blocking=False)
 
     def state_dict(self) -> dict[str, Any]:
         groups_out = []
